@@ -58,62 +58,169 @@
     const chatLog = document.getElementById('chat-log');
     const userInput = document.getElementById('user-input');
 
-    // Load the pre-compiled JSON model
+    // Load and validate the pre-compiled JSON model
     fetch('markov_model.json')
         .then(res => res.json())
         .then(data => {
+            if (!data || !Array.isArray(data.starts) || !data.chain || typeof data.chain !== 'object') {
+                throw new Error('Invalid model format');
+            }
             model = data;
             chatLog.innerHTML = '<div class="sys-msg">sumdebot is ready for action</div>';
             userInput.disabled = false;
             userInput.focus();
         })
-        .catch(err => {
-            chatLog.innerHTML += '<div class="sys-msg">Error loading markov_model.json. Make sure it is in the same folder.</div>';
+        .catch(() => {
+            chatLog.innerHTML += '<div class="sys-msg">Error loading markov_model.json. Make sure it is in the same folder and formatted properly.</div>';
         });
 
     function randomChoice(items) {
         if (!Array.isArray(items) || items.length === 0) return "";
         const picked = items[Math.floor(Math.random() * items.length)];
         const value = typeof picked === "function" ? picked() : picked;
-        return value ?? "";
+        return value == null ? "" : String(value);
     }
 
     function generateMarkov(seedWord = null) {
-        if (!model || !model.starts.length) return "...";
+        if (!model || !Array.isArray(model.starts) || !model.chain || model.starts.length === 0) {
+            return "...";
+        }
 
         let currentKey = null;
 
-        // Try to find a starting pair that begins with the seedWord
         if (seedWord) {
-            const lowerSeed = seedWord.toLowerCase();
-            const matchingStarts = Object.keys(model.chain).filter(k => 
-                k.toLowerCase().startsWith(lowerSeed + " ")
-            );
-            if (matchingStarts.length > 0) {
-                currentKey = randomChoice(matchingStarts);
+            const lowerSeed = String(seedWord).toLowerCase();
+            const keys = Object.keys(model.chain);
+            const prefixMatches = keys.filter(k => k.toLowerCase().startsWith(lowerSeed + " "));
+            const containsMatches = prefixMatches.length > 0
+                ? prefixMatches
+                : keys.filter(k => k.toLowerCase().includes(lowerSeed));
+
+            if (containsMatches.length > 0) {
+                currentKey = randomChoice(containsMatches);
             }
         }
 
-        // Fallback to a random sentence starter
         if (!currentKey) {
             currentKey = randomChoice(model.starts);
         }
 
-        let output = currentKey.split(" ");
-        let maxWords = 30;
+        const output = String(currentKey).split(/\s+/).filter(Boolean);
+        if (output.length < 2) return output.join(" ") || "...";
 
-        while (output.length < maxWords) {
-            const nextOptions = model.chain[currentKey];
-            if (!nextOptions || nextOptions.length === 0) break;
-
-            const nextWord = randomChoice(nextOptions);
-            if (nextWord === null) break; // Reached end of sentence
-
-            output.push(nextWord);
-            currentKey = `${output[output.length - 2]} ${output[output.length - 1]}`;
+        const maxWords = 8 + Math.floor(Math.random() * 18); // 8 to 25 words
+        const wordCounts = new Map();
+        for (const w of output) {
+            wordCounts.set(w.toLowerCase(), (wordCounts.get(w.toLowerCase()) || 0) + 1);
         }
 
-        return output.join(" ");
+        while (output.length < maxWords) {
+            const key = `${output[output.length - 2]} ${output[output.length - 1]}`;
+            const nextOptions = model.chain[key];
+            if (!Array.isArray(nextOptions) || nextOptions.length === 0) break;
+
+            const nextWord = randomChoice(nextOptions);
+            if (!nextWord || nextWord === "null") break;
+
+            const lowerNext = nextWord.toLowerCase();
+            const count = wordCounts.get(lowerNext) || 0;
+            if (count >= 3) break; // Prevent tight word loops
+
+            output.push(nextWord);
+            wordCounts.set(lowerNext, count + 1);
+        }
+
+        return output.join(" ").trim() || "...";
+    }
+
+    // Question Routing Helpers
+    const QUESTION_STOPWORDS = new Set([
+        "what", "who", "where", "when", "why", "how", "which",
+        "is", "are", "was", "were", "am", "be", "been", "being",
+        "do", "does", "did", "can", "could", "would", "should", "will",
+        "the", "a", "an", "to", "of", "in", "on", "for", "with", "from",
+        "it", "this", "that", "these", "those", "you", "your", "ur", "me", "my", "i"
+    ]);
+
+    function extractQuestionSeed(text) {
+        const tokens = text
+            .toLowerCase()
+            .replace(/[^a-z0-9_+\-\s]/g, " ")
+            .split(/\s+/)
+            .filter(w => w.length > 2 && !QUESTION_STOPWORDS.has(w));
+        return tokens.length > 0 ? randomChoice(tokens) : null;
+    }
+
+    function getQuestionResponse(text) {
+        const seed = extractQuestionSeed(text);
+
+        // Choice questions ("X or Y?")
+        if (/\bor\b[^?]*\?+$/i.test(text)) {
+            return randomChoice([
+                "the first one",
+                "neither honestly",
+                "both somehow",
+                "depends on the day",
+                () => generateMarkov(seed)
+            ]);
+        }
+
+        // How-to / troubleshooting questions
+        if (/^how\s+(?:do|can|does|did|to)\b/i.test(text)) {
+            return randomChoice([
+                "have you tried reading the readme?",
+                "no idea, i just press buttons until it works",
+                "check previous messages",
+                "seems like a skill issue",
+                () => generateMarkov(seed)
+            ]);
+        }
+
+        // When / time questions
+        if (/^(?:when|what\s+time)\b/i.test(text)) {
+            return randomChoice([
+                "soon™",
+                "whenever the clock stops being broken",
+                "check your timezone",
+                "probably later",
+                () => generateMarkov(seed)
+            ]);
+        }
+
+        // Where / who questions
+        if (/^(?:where|who)\b/i.test(text)) {
+            return randomChoice([
+                "no clue",
+                "check the archive",
+                "not me",
+                "ask someone who actually knows",
+                () => generateMarkov(seed)
+            ]);
+        }
+
+        // Other open-ended questions (what, why, which, etc.)
+        if (/^(?:what|why|which)\b/i.test(text)) {
+            return randomChoice([
+                () => generateMarkov(seed),
+                "good question, no answer",
+                "you ask some weird stuff",
+                "i don't get it either",
+                "maybe check the docs"
+            ]);
+        }
+
+        // Polar / yes-no style questions
+        return randomChoice([
+            "yes.",
+            "no.",
+            "nope",
+            "yup",
+            "probably",
+            "of course not 😭",
+            "definitely not.",
+            "leave me alone troll",
+            () => generateMarkov(seed)
+        ]);
     }
 
     // Regex Pattern Rules
@@ -803,20 +910,10 @@
                 "glad it helped (maybe)"
             ])
         },
-        // 60. Question marks / confusion fallback
+        // 60. Question marks / confusion fallback (routed through getQuestionResponse)
         {
             regex: /(?:\?+|^(?:what+|huh+|waht+|uh+|err+)[.!?]*$)/i,
-            action: () => randomChoice([
-                "yes.",
-                "no.",
-                "leave me alone troll",
-                "of course not 😭",
-                "nope",
-                "yup",
-                "you ask some weird stuff",
-                "definitely not.",
-                () => generateMarkov()
-            ])
+            action: (_m, cleaned) => getQuestionResponse(cleaned)
         }
     ];
 
@@ -825,7 +922,7 @@
 
         for (let rule of PATTERNS) {
             const match = cleaned.match(rule.regex);
-            if (match) return rule.action(match);
+            if (match) return rule.action(match, cleaned);
         }
 
         const words = (cleaned.match(/\b\w+\b/g) || []).filter(w => w.length > 3);
@@ -834,6 +931,17 @@
         }
 
         return generateMarkov();
+    }
+
+    function safeGetResponse(input) {
+        try {
+            const reply = getResponse(String(input).slice(0, 500));
+            const text = String(reply ?? "").trim();
+            return text || generateMarkov();
+        } catch (err) {
+            console.error("Bot response error:", err);
+            return "...";
+        }
     }
 
     function appendMessage(sender, text, className) {
@@ -851,9 +959,8 @@
             
             appendMessage('You', text, 'user-msg');
             
-            // Slight delay to feel like a real chat response
             setTimeout(() => {
-                const reply = getResponse(text);
+                const reply = safeGetResponse(text);
                 appendMessage('sumdebot', reply, 'bot-msg');
             }, 250);
         }
