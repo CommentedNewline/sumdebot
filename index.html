@@ -63,7 +63,7 @@
         .then(res => res.json())
         .then(data => {
             model = data;
-            chatLog.innerHTML = '<div class="sys-msg">sumdebot initialized. Type something below.</div>';
+            chatLog.innerHTML = '<div class="sys-msg">sumdebot is ready for action</div>';
             userInput.disabled = false;
             userInput.focus();
         })
