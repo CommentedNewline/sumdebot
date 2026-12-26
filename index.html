@@ -71,8 +71,11 @@
             chatLog.innerHTML += '<div class="sys-msg">Error loading markov_model.json. Make sure it is in the same folder.</div>';
         });
 
-    function randomChoice(arr) {
-        return arr[Math.floor(Math.random() * arr.length)];
+    function randomChoice(items) {
+        if (!Array.isArray(items) || items.length === 0) return "";
+        const picked = items[Math.floor(Math.random() * items.length)];
+        const value = typeof picked === "function" ? picked() : picked;
+        return value ?? "";
     }
 
     function generateMarkov(seedWord = null) {
