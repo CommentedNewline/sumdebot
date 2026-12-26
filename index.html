@@ -24,7 +24,7 @@
             line-height: 1.4;
         }
         .user-msg { color: #cccccc; }
-        .bot-msg { color: #33ff33; }
+        .bot-msg { color: #38a9ff; }
         .sys-msg { color: #888888; font-style: italic; }
         #input-line {
             display: flex;
@@ -117,11 +117,11 @@
     const PATTERNS = [
         {
             regex: /^(hi|hello|hey|sup)\b/i,
-            action: () => randomChoice(["hey", "sup", "oh, it's you."])
+            action: () => randomChoice(["hey", "sup", "oh, it's you again.", "not you again", "look what the cat dragged in 😭", "what's up", "hello", "sumde here", "back so soon? 😭", "i was just thinking about you"])
         },
         {
             regex: /\bwhy\b/i,
-            action: () => generateMarkov("because")
+            action: () => generateMarkov("because", "why not", "nothing's stopping me", "after all why shouldn't i do it", "i felt like it", "why do you ask?", "who's stopping me 😭", "shut it or i'll time you out")
         },
         {
             regex: /\b(?:what|who|where)\s+(?:is|are)\s+([a-zA-Z0-9_]+)/i,
@@ -129,7 +129,7 @@
         },
         {
             regex: /\?$/,
-            action: () => randomChoice(["yes.", "no.", "definitely not.", generateMarkov()])
+            action: () => randomChoice(["yes.", "no.", "leave me alone troll", "of course not 😭", "nope", "yup", "you ask some weird stuff", "definitely not.", generateMarkov()])
         },
         {
             regex: /\byou are\s+(.+)/i,
