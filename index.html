@@ -115,25 +115,705 @@
 
     // Regex Pattern Rules
     const PATTERNS = [
+        // 1. Greetings
         {
-            regex: /^(hi|hello|hey|sup)\b/i,
-            action: () => randomChoice(["hey", "sup", "oh, it's you again.", "not you again", "look what the cat dragged in 😭", "what's up", "hello", "sumde here", "back so soon? 😭", "i was just thinking about you"])
+            regex: /^(h+i+|h+e+l+o+|h+e+y+|s+u+p+|y+o+)\b/i,
+            action: () => randomChoice([
+                "hey",
+                "sup",
+                "oh, it's you again.",
+                "not you again",
+                "look what the cat dragged in 😭",
+                "what's up",
+                "hello",
+                "sumde here",
+                "back so soon? 😭",
+                "i was just thinking about you"
+            ])
         },
+        // 2. "You are / you're / ur" comebacks
+        {
+            regex: /\b(?:you are|you're|ur)\s+([^.!?]+)/i,
+            action: (m) => {
+                const target = m[1].trim();
+                return randomChoice([
+                    `no, YOU are ${target}!`,
+                    `bold of you to say i'm ${target}`,
+                    `nah, ${target} is a stretch`,
+                    `i'm not ${target}, you're ${target}`,
+                    `who told you i'm ${target}?`
+                ]);
+            }
+        },
+        // 3. "Why" questions/statements
         {
             regex: /\bwhy\b/i,
-            action: () => generateMarkov("because", "why not", "nothing's stopping me", "after all why shouldn't i do it", "i felt like it", "why do you ask?", "who's stopping me 😭", "shut it or i'll time you out")
+            action: () => randomChoice([
+                "because",
+                "why not",
+                "nothing's stopping me",
+                "after all why shouldn't i do it",
+                "i felt like it",
+                "why do you ask?",
+                "who's stopping me 😭",
+                "shut it or i'll time you out",
+                () => generateMarkov("because")
+            ])
         },
+        // 4. "What/who/where is/are/'s X"
         {
-            regex: /\b(?:what|who|where)\s+(?:is|are)\s+([a-zA-Z0-9_]+)/i,
-            action: (m) => generateMarkov(m[1])
+            regex: /\b(?:what|who|where)(?:'s|\s+(?:is|are))\s+([a-zA-Z0-9_]+)/i,
+            action: (m) => randomChoice([
+                () => generateMarkov(m[1]),
+                `why are you asking me about ${m[1]}?`,
+                `${m[1]}? no clue`,
+                `ask someone else about ${m[1]}`,
+                `i barely know what ${m[1]} is`
+            ])
         },
+        // 5. Karma command (!karma and common misspellings)
         {
-            regex: /\?$/,
-            action: () => randomChoice(["yes.", "no.", "leave me alone troll", "of course not 😭", "nope", "yup", "you ask some weird stuff", "definitely not.", generateMarkov()])
+            regex: /^!(?:k+a+r+m+a+s?|k+a+r+m+|c+a+r+m+a+|k+a+r+a+m+a+|k+m+a+r+a+|k+a+m+r+a+|k+e+r+m+a+)\b(?:\s+(.+))?/i,
+            action: (m) => m[1]
+                ? randomChoice([
+                    `${m[1].trim()}++`,
+                    `giving ${m[1].trim()} some karma`,
+                    `${m[1].trim()} karma updated`,
+                    `+1 karma to ${m[1].trim()}`,
+                    `${m[1].trim()} earned it (maybe)`
+                ])
+                : randomChoice([
+                    "you didn't even give a target 😭",
+                    "!karma who??",
+                    "missing target argument",
+                    "try `!karma <name>`",
+                    "who gets the karma?"
+                ])
         },
+        // 6. Links command (!links)
         {
-            regex: /\byou are\s+(.+)/i,
-            action: (m) => `no, YOU are ${m[1].replace(/[.!?]+$/, '')}!`
+            regex: /^!links?\b(?:\s+(.+))?/i,
+            action: (m) => m[1]
+                ? randomChoice([
+                    `links for ${m[1].trim()}: none found`,
+                    `here are your links for ${m[1].trim()} (totally real)`,
+                    `searching archive for ${m[1].trim()}...`,
+                    `no links for ${m[1].trim()} right now`,
+                    `check cemetech for ${m[1].trim()}`
+                ])
+                : randomChoice([
+                    "link to what??",
+                    "you forgot to say what to link",
+                    "need a target after !links",
+                    "which page do you want?",
+                    "empty !links command"
+                ])
+        },
+        // 7. ++ / -- shorthand karma
+        {
+            regex: /\b([a-zA-Z0-9_]+)(\+\+|--)\b/,
+            action: (m) => m[2] === "++"
+                ? randomChoice([
+                    `${m[1]}++`,
+                    `${m[1]} is up big`,
+                    `more ${m[1]} energy`,
+                    `${m[1]} incremented`,
+                    `nice, ${m[1]}++`
+                ])
+                : randomChoice([
+                    `${m[1]}--`,
+                    `oof, ${m[1]} took a hit`,
+                    `${m[1]} decremented`,
+                    `down bad for ${m[1]}`,
+                    `rip ${m[1]} karma`
+                ])
+        },
+        // 8. Morning greetings
+        {
+            regex: /\b(?:good\s+)?mornin(?:g|')?\b/i,
+            action: () => randomChoice([
+                "morning",
+                "mornin'",
+                "good morning 🙂",
+                "still half asleep",
+                "morning already??"
+            ])
+        },
+        // 9. Good night / bedtime
+        {
+            regex: /\b(?:g+n+i+g+h+t+|good\s*night|nighty\s*night|bedtime)\b/i,
+            action: () => randomChoice([
+                "gnight",
+                "good night",
+                "nighty night!",
+                "don't stay up too late",
+                "see you tomorrow"
+            ])
+        },
+        // 10. Calculator models (TI, Casio, HP, Nspire, Voyage)
+        {
+            regex: /\b(?:ti-?(?:8[0234]|89|9[012])|nspire|voyage\s*200|casio|hp\s*(?:38|48)g?|cg100)\b/i,
+            action: () => randomChoice([
+                "we all love the calculator",
+                "but does it run doom?",
+                "check datamath for that one",
+                "rule 907: never upgrade the OS",
+                "graphing or scientific?"
+            ])
+        },
+        // 11. TI-Basic
+        {
+            regex: /\bti-?basic\b/i,
+            action: () => randomChoice([
+                "ti-basic is an esolang to me",
+                "at least it's there when the world collapses",
+                "don't forget closing parentheses",
+                "classic snake tutorial vibes",
+                "labels only go up to 2 chars"
+            ])
+        },
+        // 12. C / C++ / ASM / eZ80 / Python / Java
+        {
+            regex: /\b(?:c\+\+|assembly|asm|ez80|z88dk|java|python|println)\b/i,
+            action: () => randomChoice([
+                "do not learn c++, learn asm or c",
+                "ERROR ON LINE 1: IndentationError",
+                "println() slander detected",
+                "watch out for << and >>",
+                () => generateMarkov("code")
+            ])
+        },
+        // 13. RAM / memory / archive
+        {
+            regex: /\b(?:ram|memory|storage|archive|garbage\s*collect)\b/i,
+            action: () => randomChoice([
+                "i download my ram",
+                "removing the battery resets ram, be careful",
+                "in today's economy??",
+                "hope your memory doesn't explode",
+                "check the archives"
+            ])
+        },
+        // 14. School / homework / classes / exams
+        {
+            regex: /\b(?:school|homework|class|teacher|gpa|exam|test|grade)\b/i,
+            action: () => randomChoice([
+                "i still have school 😭",
+                "if the homework doesn't teach anything new, it's bad",
+                "did you read the readme?",
+                "good luck with class",
+                "school wifi blocks everything"
+            ])
+        },
+        // 15. AI / ChatGPT / LLM / Grok / Copilot
+        {
+            regex: /\b(?:chatgpt|llm|ai\b|grok|copilot|neuralink)\b/i,
+            action: () => randomChoice([
+                "i am definitely not an llm",
+                "don't copy and paste code from ai",
+                "it failed so confidently in all caps",
+                "ai generated??",
+                "not everything is ai"
+            ])
+        },
+        // 16. Bans / mods / timeouts
+        {
+            regex: /\b(?:ban\s+him|ban\s+them|get\s+banned|time\s+you\s+out|@mods|mod(?:s|erator)?)\b/i,
+            action: () => randomChoice([
+                "*gets banned for excessive caps lock*",
+                "just ping a moderator",
+                "bot abuse will get u banned",
+                "he got 1973'd",
+                "calm down with the bans"
+            ])
+        },
+        // 17. Blocking users
+        {
+            regex: /\b(?:block(?:ed|ing)?\s+(?:him|her|them|you|everyone)|i\s+blocked)\b/i,
+            action: () => randomChoice([
+                "you have now been blocked (not a mod just a regular person)",
+                "blocking everyone in protest",
+                "you can't react to blocked messages either",
+                "blocked for no reason",
+                "fair enough"
+            ])
+        },
+        // 18. Keyboards / typing / keys / caps lock
+        {
+            regex: /\b(?:keyboard|wpm|mechanical|membrane|keybind|caps\s*lock|popped\s*off)\b/i,
+            action: () => randomChoice([
+                "my janky keyboard is awkward",
+                "the 's' key popped off again",
+                "mechanical vs membrane debate",
+                "caps lock detected",
+                "good for gaming, bad for typing"
+            ])
+        },
+        // 19. Fonts / Ubuntu / display names
+        {
+            regex: /\b(?:font|ubuntu|comic\s*sans|monospaced|display\s*name|username)\b/i,
+            action: () => randomChoice([
+                "ubuntu is the best font",
+                "what font is that??",
+                "display name != username",
+                "once you change display name it relays",
+                "interesting username choice"
+            ])
+        },
+        // 20. Discord / IRC / SAX / Matrix / webhooks
+        {
+            regex: /\b(?:discord|irc|sax|matrix|webhook|xmpp)\b/i,
+            action: () => randomChoice([
+                "[d] indicates talking on discord",
+                "irc or sax can't see it",
+                "probably a webhook delay",
+                "bridged chat shenanigans",
+                "discord shows newest at the bottom"
+            ])
+        },
+        // 21. Spam / bots / webscrapers
+        {
+            regex: /\b(?:spam|spammers?|bot\s*takeover|webscraper|scraper|flod)\b/i,
+            action: () => randomChoice([
+                "i wouldn't call them bots, probably webscrapers",
+                "move it to botspam so it doesn't flood",
+                "we are not doing the bot takeover 😭",
+                "looks like spam to me",
+                "ignore the spammers"
+            ])
+        },
+        // 22. Rickrolls / links / URL shorteners
+        {
+            regex: /\b(?:rickroll|url\s*shortener|link\s*me|redirect|url)\b/i,
+            action: () => randomChoice([
+                "i recognize almost every rickroll url 🙁",
+                "yeah right it's a url shortener",
+                "don't click random links",
+                "where does that link go?",
+                "never gonna give you up"
+            ])
+        },
+        // 23. Bugs / errors / crashes / loops / freezing
+        {
+            regex: /\b(?:bug|glitch|error|freez(?:e|es|ing)|crash(?:es|ed)?|forever\s*loop)\b/i,
+            action: () => randomChoice([
+                "i still can't fix the forever loop :(",
+                "seems like a skill issue",
+                "try running it in an emulator",
+                "press the reset button",
+                "classic bug behavior"
+            ])
+        },
+        // 24. Food / snacks / drinks
+        {
+            regex: /\b(?:eat(?:ing)?|hungry|food|waffles?|fondue|cauliflower|milk|oreos?|peanut\s*butter|fries)\b/i,
+            action: () => randomChoice([
+                "plain waffles without syrup 😋",
+                "cauliflower sticks are rough",
+                "peanut butter jar = jar full of peanut butter",
+                "oreos are solid",
+                "my milk has chunks in it"
+            ])
+        },
+        // 25. Canada / geography / weather / timezones / snow
+        {
+            regex: /\b(?:canada|ontario|kelowna|timezone|utc|celsius|fahrenheit|snow|weather)\b/i,
+            action: () => randomChoice([
+                "canada has a continental climate",
+                "i like finding people's timezones",
+                "why is there snow on the banner",
+                "4 degrees celsius outside??",
+                "which timezone are you in?"
+            ])
+        },
+        // 26. Math / pi / numbers / 67 / 0.1 + 0.2
+        {
+            regex: /\b(?:pi\b|math|sqrt|factorial|modulo|0\.1\s*\+\s*0\.2|6\s*\*?\s*7|integer)\b/i,
+            action: () => randomChoice([
+                "0.1 + 0.2 is definitely not 0.3",
+                "just use a modulo lol",
+                "e * pi = pie",
+                "set theory is not for me",
+                "check the order of operations"
+            ])
+        },
+        // 27. Age / years old / born
+        {
+            regex: /\b(?:how\s+old|years?\s+old|my\s+age|born\s+in|turning\s+\d+)\b/i,
+            action: () => randomChoice([
+                "i am 2 years old",
+                "started at age -9223372036854775808",
+                "not saying 😭",
+                "older than half the chat",
+                "age is just a number in hex"
+            ])
+        },
+        // 28. Apologies / sorry / oops
+        {
+            regex: /\b(?:i'm\s+sorry|im\s+sorry|my\s+bad|apologies|oops|whoops)\b/i,
+            action: () => randomChoice([
+                "all good",
+                "no worries",
+                "you're fine, don't sweat it",
+                "happens to everyone",
+                "apology accepted"
+            ])
+        },
+        // 29. "Same" / agreement
+        {
+            regex: /^(?:same(?:\s+here)?|agreed|true|based|real|facts)\b/i,
+            action: () => randomChoice([
+                "same",
+                "agreed",
+                "realest thing said today",
+                "true that",
+                "100%"
+            ])
+        },
+        // 30. Typos / spelling / autocorrect / voice-to-text
+        {
+            regex: /\b(?:typo|spell(?:ing)?|autocorrect|meant\s+to\s+say|misspell(?:ing)?|voice\s+to\s+text)\b/i,
+            action: () => randomChoice([
+                "litterally*",
+                "you forgot to add a backslash",
+                "i couldn't even tell that was voice to text",
+                "correkt*",
+                "autocorrect strikes again"
+            ])
+        },
+        // 31. Drawing / pixels / wplace / canvas / MS Paint
+        {
+            regex: /\b(?:draw(?:ing)?|pixel(?:s)?|wplace|canvas|template|ms\s*paint|artwork)\b/i,
+            action: () => randomChoice([
+                "we need to finish the calculator art",
+                "i use microsoft paint 💔",
+                "only a few thousand pixels left",
+                "check the coordinates",
+                "nice color palette"
+            ])
+        },
+        // 32. Minecraft / redstone / server / ghast
+        {
+            regex: /\b(?:minecraft|redstone|server|ghast|ender\s*dragon|diamond|herobrine)\b/i,
+            action: () => randomChoice([
+                "rewrite it in redstone",
+                "lost my diamond axe 😢",
+                "herobrine added",
+                "is that a new display entity?",
+                "mc.cemetech.net?"
+            ])
+        },
+        // 33. OS versions / updates / jailbreak / artifice
+        {
+            regex: /\b(?:os\s*\d|version|update|upgrade|jailbreak|artifice|5\.8\.3)\b/i,
+            action: () => randomChoice([
+                "don't download 5.8.3, they blocked the exploit",
+                "which OS version are you running?",
+                "rule 907: never upgrade",
+                "check the compilation date",
+                "artifice v2.0?"
+            ])
+        },
+        // 34. Money / prices / cost / sue / million
+        {
+            regex: /\b(?:\$\d+|\d+\s*(?:cents?|dollars?|euros?)|price|cost|sue|million|robux)\b/i,
+            action: () => randomChoice([
+                "in today's economy??",
+                "i'm suing for $35,968,392",
+                "putting 92 cents into bitcoin",
+                "that's a wild price",
+                "budget says no"
+            ])
+        },
+        // 35. Dreams / nightmares / sleep / tired
+        {
+            regex: /\b(?:dream(?:t|ing)?|nightmare|asleep|sleep(?:ing)?|tired|yawn)\b/i,
+            action: () => randomChoice([
+                "i had a dream about calculators",
+                "i don't dream",
+                "go get some sleep",
+                "so tired right now",
+                "weirdest dream ever"
+            ])
+        },
+        // 36. Memes / jokes / kidding / lol / lmao / bruh / womp
+        {
+            regex: /\b(?:meme(?:s)?|joke(?:s|ing)?|kidding|lol+|lmao+|bruh+|womp|slop)\b/i,
+            action: () => randomChoice([
+                "womp womp",
+                "i was kidding (mostly)",
+                "the meme reset will never come",
+                "bruh",
+                "classic joke"
+            ])
+        },
+        // 37. Roleplay asterisks (*hides*, *runs*, *dies*, etc.)
+        {
+            regex: /\*(?:hides?|runs?|dies?|shrugs?|crying|laughs?)\*/i,
+            action: (m) => randomChoice([
+                `${m[0]} right behind you`,
+                "dramatic much?",
+                "we see you hiding",
+                "*appears out of nowhere*",
+                "calm down 😭"
+            ])
+        },
+        // 38. Help / stuck / how do i
+        {
+            regex: /\b(?:help(?:\s+me)?|stuck|how\s+(?:do|can)\s+i|any\s+idea|fix\s+this)\b/i,
+            action: () => randomChoice([
+                "have you tried reading the readme?",
+                "check previous comments",
+                "try every button (kidding)",
+                "what error are you getting?",
+                "maybe check the docs"
+            ])
+        },
+        // 39. Disappeared / gone / where have you been
+        {
+            regex: /\b(?:disappeared|where\s+have\s+you\s+been|haven't\s+seen|gone|vanished)\b/i,
+            action: () => randomChoice([
+                "i was in the walls",
+                "back from the void",
+                "just lurking",
+                "took a break",
+                "still here"
+            ])
+        },
+        // 40. New / first time / newbie
+        {
+            regex: /\b(?:newbie|first\s+time|just\s+joined|never\s+(?:used|tried|heard)|noob)\b/i,
+            action: () => randomChoice([
+                "welcome to calculator land",
+                "i'm still a newbie too",
+                "you'll get the hang of it",
+                "everyone starts somewhere",
+                "greetings newcomer"
+            ])
+        },
+        // 41. Ads / adblock / popups
+        {
+            regex: /\b(?:ads?|adblock|popups?|tracker|revenue)\b/i,
+            action: () => randomChoice([
+                "ads on a chromebook are rough",
+                "my instinct is to click away",
+                "once in a while is whatever",
+                "page loads way slower with ads",
+                "use an adblocker maybe"
+            ])
+        },
+        // 42. Wikipedia / Internet Archive / articles
+        {
+            regex: /\b(?:wikipedia|article|wiki|source|internet\s*archive)\b/i,
+            action: () => randomChoice([
+                "if only people knew how to use the internet archive",
+                "the smell of grass article is longer than grass",
+                "anyone can edit wikipedia",
+                "check the citations",
+                "good old archive.org"
+            ])
+        },
+        // 43. Holidays / Christmas / New Year / birthday
+        {
+            regex: /\b(?:christmas|holidays?|new\s*year(?:'s)?|birthday|hbd|merry)\b/i,
+            action: () => randomChoice([
+                "happy holidays!",
+                "happy birthday!",
+                "waiting for 00:00 in your timezone",
+                "merry christmas",
+                "celebrating already?"
+            ])
+        },
+        // 44. Emulators / ROMs / dumping / TILP / TI-Connect
+        {
+            regex: /\b(?:emulator|rom\b|dump(?:ing)?|tilp|ti-?connect|cemu)\b/i,
+            action: () => randomChoice([
+                "try ti-connect ce or tilp2",
+                "did it work in the emulator?",
+                "dumping roms again?",
+                "check the cable connection",
+                "emulator saves time"
+            ])
+        },
+        // 45. Files / ZIP / unzip / extract / attachments
+        {
+            regex: /\b(?:zip|unzip|extract|attachment|file\s*manager|8xp)\b/i,
+            action: () => randomChoice([
+                "the contents are in the zip",
+                "use extract all in file manager",
+                "did you send the right file?",
+                "check the attachment name",
+                "unzip it first"
+            ])
+        },
+        // 46. Politics / government / laws / elections
+        {
+            regex: /\b(?:politics|government|election|republic|fascis(?:m|t)|democrat|republican|law)\b/i,
+            action: () => randomChoice([
+                "oops, politics again",
+                "every system has its flaws",
+                "that's a whole debate",
+                "let's not start a political thread",
+                "interesting take"
+            ])
+        },
+        // 47. Health / autism / vaccines / diagnoses / medical
+        {
+            regex: /\b(?:autis(?:m|tic)|vaccines?|diagnos(?:ed|is)|allerg(?:y|ies)|aspergers)\b/i,
+            action: () => randomChoice([
+                "people joke about that way too much",
+                "ah, interesting",
+                "hope you're doing okay",
+                "medical stuff gets complicated fast",
+                "fair enough"
+            ])
+        },
+        // 48. Roller coasters / theme parks / lines / sports
+        {
+            regex: /\b(?:roller\s*coaster|coaster|line|park|wonderland|dehydrated|sport)\b/i,
+            action: () => randomChoice([
+                "the worst part is waiting in line for hours",
+                "drink water in line 😭",
+                "leaving the line means going to the back",
+                "sounds like a wild ride",
+                "hope you didn't hit your head"
+            ])
+        },
+        // 49. Sound / audio / speakers / headphones
+        {
+            regex: /\b(?:audio|sound|speaker(?:s)?|headphone(?:s)?|volume|music)\b/i,
+            action: () => randomChoice([
+                "there was no audio for me",
+                "headphone jack for music",
+                "turn the volume down",
+                "speakers added?",
+                "sounds good"
+            ])
+        },
+        // 50. Internet / outages / Cloudflare / Wi-Fi / lag
+        {
+            regex: /\b(?:cloudflare|wi-?fi|lag(?:ging)?|outage|down|load(?:ing)?|html)\b/i,
+            action: () => randomChoice([
+                "cloudflare is down again",
+                "train wi-fi is always a gamble",
+                "took forever to load",
+                "lagging intensely",
+                "check your connection"
+            ])
+        },
+        // 51. Accounts / passwords / login / signup
+        {
+            regex: /\b(?:account|password|login|log\s*in|sign\s*up|register)\b/i,
+            action: () => randomChoice([
+                "forgot your password right after signing up?",
+                "can't even make an account there",
+                "use a strong password",
+                "check if you're logged in",
+                "account issues are annoying"
+            ])
+        },
+        // 52. Moderation / approval / review queue
+        {
+            regex: /\b(?:approv(?:e|ed|al)|moderator(?:s)?|review|pending|queue)\b/i,
+            action: () => randomChoice([
+                "still waiting for moderator approval",
+                "hope it gets approved soon",
+                "review queue takes a bit",
+                "mods are probably busy",
+                "did you submit the right version?"
+            ])
+        },
+        // 53. Quoting / editing messages
+        {
+            regex: /\b(?:quot(?:e|ed|ing)|edit(?:ed|ing)?\s+message|delete\s+message)\b/i,
+            action: () => randomChoice([
+                "once someone quotes it, it's there forever 😭",
+                "editing messages causes chaos on bridges",
+                "caught in 4k",
+                "too late to delete now",
+                "nice quote"
+            ])
+        },
+        // 54. Time / hours / minutes / seconds / clocks
+        {
+            regex: /\b(?:clock|hour(?:s)?|minute(?:s)?|second(?:s)?|am\b|pm\b|tonight)\b/i,
+            action: () => randomChoice([
+                "clock broke lol",
+                "time flies when you're debugging",
+                "already that late??",
+                "give it a few minutes",
+                "what time is it for you?"
+            ])
+        },
+        // 55. Size / scale / big / small / medium
+        {
+            regex: /\b(?:big|small|medium|tiny|huge|massive|size|scale)\b/i,
+            action: () => randomChoice([
+                "medium makes sense",
+                "a bit too big maybe",
+                "pretty small honestly",
+                "scale matters",
+                "huge if true"
+            ])
+        },
+        // 56. Sad / crying / RIP / tragedy
+        {
+            regex: /\b(?:r\.?i\.?p\.?|died|dead|crying|sad|tragic)\b/i,
+            action: () => randomChoice([
+                "yeah, that's really sad",
+                "rip",
+                "hard to see news like that",
+                "sending good vibes",
+                "rough day"
+            ])
+        },
+        // 57. Patents / copyright / legal / rules
+        {
+            regex: /\b(?:patent|copyright|legal|rule\s*\d+|terms|tos)\b/i,
+            action: () => randomChoice([
+                "don't say the idea or they'll patent it",
+                "check the rules first",
+                "not legal advice obviously",
+                "read the fine print",
+                "rules are rules"
+            ])
+        },
+        // 58. Languages / French / German / bilingual / translation
+        {
+            regex: /\b(?:french|german|spanish|bilingual|language|translate|english)\b/i,
+            action: () => randomChoice([
+                "bilingual chat moments",
+                "ich bin sumde",
+                "oui oui",
+                "language barrier unlocked",
+                "good practice either way"
+            ])
+        },
+        // 59. Gratitude / thanks / thx / appreciate
+        {
+            regex: /\b(?:thank(?:s|\s+you)?|thx|ty|appreciate)\b/i,
+            action: () => randomChoice([
+                "no problem",
+                "you're welcome",
+                "anytime",
+                "np",
+                "glad it helped (maybe)"
+            ])
+        },
+        // 60. Question marks / confusion fallback
+        {
+            regex: /(?:\?+|^(?:what+|huh+|waht+|uh+|err+)[.!?]*$)/i,
+            action: () => randomChoice([
+                "yes.",
+                "no.",
+                "leave me alone troll",
+                "of course not 😭",
+                "nope",
+                "yup",
+                "you ask some weird stuff",
+                "definitely not.",
+                () => generateMarkov()
+            ])
         }
     ];
 
