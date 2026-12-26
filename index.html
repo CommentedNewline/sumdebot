@@ -16,12 +16,11 @@
             height: 100vh;
             box-sizing: border-box;
         }
-        #top-bar {
-            display: flex;
-            justify-content: flex-end;
-            margin-bottom: 8px;
-        }
         #mute-btn {
+            position: fixed;
+            top: 16px;
+            right: 20px;
+            z-index: 10;
             background: transparent;
             border: 1px solid #444;
             color: #cccccc;
@@ -38,6 +37,7 @@
             flex-grow: 1;
             overflow-y: auto;
             margin-bottom: 15px;
+            padding-right: 110px;
             white-space: pre-wrap;
             line-height: 1.4;
         }
@@ -62,9 +62,7 @@
 </head>
 <body>
 
-<div id="top-bar">
-    <button id="mute-btn" type="button">Sound: ON</button>
-</div>
+<button id="mute-btn" type="button">Sound: ON</button>
 
 <div id="chat-log">
     <div class="sys-msg">Loading corpus model...</div>
@@ -137,6 +135,37 @@
         reply() {
             this.playTone({ freq: 660, duration: 0.055, type: 'square', gain: 0.035, delay: 0 });
             this.playTone({ freq: 880, duration: 0.075, type: 'square', gain: 0.035, delay: 0.06 });
+        },
+
+        pattern(kind = 'default') {
+            switch (kind) {
+                case 'greeting':
+                    this.playTone({ freq: 523.25, duration: 0.05, type: 'triangle', gain: 0.04, delay: 0 });
+                    this.playTone({ freq: 659.25, duration: 0.065, type: 'triangle', gain: 0.04, delay: 0.055 });
+                    break;
+                case 'command':
+                    this.playTone({ freq: 920, duration: 0.04, type: 'square', gain: 0.032, delay: 0 });
+                    this.playTone({ freq: 1180, duration: 0.05, type: 'square', gain: 0.032, delay: 0.045 });
+                    break;
+                case 'tech':
+                    this.playTone({ freq: 360, endFreq: 720, duration: 0.05, type: 'sawtooth', gain: 0.028, delay: 0 });
+                    this.playTone({ freq: 540, endFreq: 960, duration: 0.055, type: 'sawtooth', gain: 0.028, delay: 0.055 });
+                    break;
+                case 'social':
+                    this.playTone({ freq: 480, endFreq: 390, duration: 0.055, type: 'triangle', gain: 0.038, delay: 0 });
+                    this.playTone({ freq: 540, endFreq: 440, duration: 0.06, type: 'triangle', gain: 0.038, delay: 0.06 });
+                    break;
+                case 'question':
+                    this.playTone({ freq: 440, endFreq: 690, duration: 0.085, type: 'sine', gain: 0.045, delay: 0 });
+                    break;
+                case 'alert':
+                    this.playTone({ freq: 210, endFreq: 130, duration: 0.12, type: 'sawtooth', gain: 0.038, delay: 0 });
+                    this.playTone({ freq: 170, endFreq: 100, duration: 0.14, type: 'sawtooth', gain: 0.038, delay: 0.12 });
+                    break;
+                default:
+                    this.playTone({ freq: 620, duration: 0.055, type: 'square', gain: 0.032, delay: 0 });
+                    break;
+            }
         },
 
         alert() {
@@ -329,10 +358,11 @@
         ]);
     }
 
-    // Regex Pattern Rules
+    // Regex Pattern Rules (60 total, >= 5 options per pattern)
     const PATTERNS = [
         // 1. Greetings
         {
+            sound: 'greeting',
             regex: /^(h+i+|h+e+l+o+|h+e+y+|s+u+p+|y+o+)\b/i,
             action: () => randomChoice([
                 "hey",
@@ -349,6 +379,7 @@
         },
         // 2. "You are / you're / ur" comebacks
         {
+            sound: 'social',
             regex: /\b(?:you are|you're|ur)\s+([^.!?]+)/i,
             action: (m) => {
                 const target = m[1].trim();
@@ -363,6 +394,7 @@
         },
         // 3. "Why" questions/statements
         {
+            sound: 'question',
             regex: /\bwhy\b/i,
             action: () => randomChoice([
                 "because",
@@ -378,6 +410,7 @@
         },
         // 4. "What/who/where is/are/'s X"
         {
+            sound: 'question',
             regex: /\b(?:what|who|where)(?:'s|\s+(?:is|are))\s+([a-zA-Z0-9_]+)/i,
             action: (m) => randomChoice([
                 () => generateMarkov(m[1]),
@@ -389,6 +422,7 @@
         },
         // 5. Karma command (!karma and common misspellings)
         {
+            sound: 'command',
             regex: /^!(?:k+a+r+m+a+s?|k+a+r+m+|c+a+r+m+a+|k+a+r+a+m+a+|k+m+a+r+a+|k+a+m+r+a+|k+e+r+m+a+)\b(?:\s+(.+))?/i,
             action: (m) => m[1]
                 ? randomChoice([
@@ -408,6 +442,7 @@
         },
         // 6. Links command (!links)
         {
+            sound: 'command',
             regex: /^!links?\b(?:\s+(.+))?/i,
             action: (m) => m[1]
                 ? randomChoice([
@@ -427,6 +462,7 @@
         },
         // 7. ++ / -- shorthand karma
         {
+            sound: 'command',
             regex: /\b([a-zA-Z0-9_]+)(\+\+|--)\b/,
             action: (m) => m[2] === "++"
                 ? randomChoice([
@@ -446,6 +482,7 @@
         },
         // 8. Morning greetings
         {
+            sound: 'greeting',
             regex: /\b(?:good\s+)?mornin(?:g|')?\b/i,
             action: () => randomChoice([
                 "morning",
@@ -457,6 +494,7 @@
         },
         // 9. Good night / bedtime
         {
+            sound: 'greeting',
             regex: /\b(?:g+n+i+g+h+t+|good\s*night|nighty\s*night|bedtime)\b/i,
             action: () => randomChoice([
                 "gnight",
@@ -468,6 +506,7 @@
         },
         // 10. Calculator models (TI, Casio, HP, Nspire, Voyage)
         {
+            sound: 'tech',
             regex: /\b(?:ti-?(?:8[0234]|89|9[012])|nspire|voyage\s*200|casio|hp\s*(?:38|48)g?|cg100)\b/i,
             action: () => randomChoice([
                 "we all love the calculator",
@@ -479,6 +518,7 @@
         },
         // 11. TI-Basic
         {
+            sound: 'tech',
             regex: /\bti-?basic\b/i,
             action: () => randomChoice([
                 "ti-basic is an esolang to me",
@@ -490,6 +530,7 @@
         },
         // 12. C / C++ / ASM / eZ80 / Python / Java
         {
+            sound: 'tech',
             regex: /\b(?:c\+\+|assembly|asm|ez80|z88dk|java|python|println)\b/i,
             action: () => randomChoice([
                 "do not learn c++, learn asm or c",
@@ -501,6 +542,7 @@
         },
         // 13. RAM / memory / archive
         {
+            sound: 'tech',
             regex: /\b(?:ram|memory|storage|archive|garbage\s*collect)\b/i,
             action: () => randomChoice([
                 "i download my ram",
@@ -512,6 +554,7 @@
         },
         // 14. School / homework / classes / exams
         {
+            sound: 'default',
             regex: /\b(?:school|homework|class|teacher|gpa|exam|test|grade)\b/i,
             action: () => randomChoice([
                 "i still have school 😭",
@@ -523,6 +566,7 @@
         },
         // 15. AI / ChatGPT / LLM / Grok / Copilot
         {
+            sound: 'tech',
             regex: /\b(?:chatgpt|llm|ai\b|grok|copilot|neuralink)\b/i,
             action: () => randomChoice([
                 "i am definitely not an llm",
@@ -534,6 +578,7 @@
         },
         // 16. Bans / mods / timeouts
         {
+            sound: 'alert',
             regex: /\b(?:ban\s+him|ban\s+them|get\s+banned|time\s+you\s+out|@mods|mod(?:s|erator)?)\b/i,
             action: () => randomChoice([
                 "*gets banned for excessive caps lock*",
@@ -545,6 +590,7 @@
         },
         // 17. Blocking users
         {
+            sound: 'social',
             regex: /\b(?:block(?:ed|ing)?\s+(?:him|her|them|you|everyone)|i\s+blocked)\b/i,
             action: () => randomChoice([
                 "you have now been blocked (not a mod just a regular person)",
@@ -556,6 +602,7 @@
         },
         // 18. Keyboards / typing / keys / caps lock
         {
+            sound: 'tech',
             regex: /\b(?:keyboard|wpm|mechanical|membrane|keybind|caps\s*lock|popped\s*off)\b/i,
             action: () => randomChoice([
                 "my janky keyboard is awkward",
@@ -567,6 +614,7 @@
         },
         // 19. Fonts / Ubuntu / display names
         {
+            sound: 'tech',
             regex: /\b(?:font|ubuntu|comic\s*sans|monospaced|display\s*name|username)\b/i,
             action: () => randomChoice([
                 "ubuntu is the best font",
@@ -578,6 +626,7 @@
         },
         // 20. Discord / IRC / SAX / Matrix / webhooks
         {
+            sound: 'tech',
             regex: /\b(?:discord|irc|sax|matrix|webhook|xmpp)\b/i,
             action: () => randomChoice([
                 "[d] indicates talking on discord",
@@ -589,6 +638,7 @@
         },
         // 21. Spam / bots / webscrapers
         {
+            sound: 'alert',
             regex: /\b(?:spam|spammers?|bot\s*takeover|webscraper|scraper|flod)\b/i,
             action: () => randomChoice([
                 "i wouldn't call them bots, probably webscrapers",
@@ -600,6 +650,7 @@
         },
         // 22. Rickrolls / links / URL shorteners
         {
+            sound: 'social',
             regex: /\b(?:rickroll|url\s*shortener|link\s*me|redirect|url)\b/i,
             action: () => randomChoice([
                 "i recognize almost every rickroll url 🙁",
@@ -611,6 +662,7 @@
         },
         // 23. Bugs / errors / crashes / loops / freezing
         {
+            sound: 'alert',
             regex: /\b(?:bug|glitch|error|freez(?:e|es|ing)|crash(?:es|ed)?|forever\s*loop)\b/i,
             action: () => randomChoice([
                 "i still can't fix the forever loop :(",
@@ -622,6 +674,7 @@
         },
         // 24. Food / snacks / drinks
         {
+            sound: 'default',
             regex: /\b(?:eat(?:ing)?|hungry|food|waffles?|fondue|cauliflower|milk|oreos?|peanut\s*butter|fries)\b/i,
             action: () => randomChoice([
                 "plain waffles without syrup 😋",
@@ -633,6 +686,7 @@
         },
         // 25. Canada / geography / weather / timezones / snow
         {
+            sound: 'default',
             regex: /\b(?:canada|ontario|kelowna|timezone|utc|celsius|fahrenheit|snow|weather)\b/i,
             action: () => randomChoice([
                 "canada has a continental climate",
@@ -644,6 +698,7 @@
         },
         // 26. Math / pi / numbers / 67 / 0.1 + 0.2
         {
+            sound: 'tech',
             regex: /\b(?:pi\b|math|sqrt|factorial|modulo|0\.1\s*\+\s*0\.2|6\s*\*?\s*7|integer)\b/i,
             action: () => randomChoice([
                 "0.1 + 0.2 is definitely not 0.3",
@@ -655,6 +710,7 @@
         },
         // 27. Age / years old / born
         {
+            sound: 'social',
             regex: /\b(?:how\s+old|years?\s+old|my\s+age|born\s+in|turning\s+\d+)\b/i,
             action: () => randomChoice([
                 "i am 2 years old",
@@ -666,6 +722,7 @@
         },
         // 28. Apologies / sorry / oops
         {
+            sound: 'social',
             regex: /\b(?:i'm\s+sorry|im\s+sorry|my\s+bad|apologies|oops|whoops)\b/i,
             action: () => randomChoice([
                 "all good",
@@ -677,6 +734,7 @@
         },
         // 29. "Same" / agreement
         {
+            sound: 'social',
             regex: /^(?:same(?:\s+here)?|agreed|true|based|real|facts)\b/i,
             action: () => randomChoice([
                 "same",
@@ -688,6 +746,7 @@
         },
         // 30. Typos / spelling / autocorrect / voice-to-text
         {
+            sound: 'social',
             regex: /\b(?:typo|spell(?:ing)?|autocorrect|meant\s+to\s+say|misspell(?:ing)?|voice\s+to\s+text)\b/i,
             action: () => randomChoice([
                 "litterally*",
@@ -699,6 +758,7 @@
         },
         // 31. Drawing / pixels / wplace / canvas / MS Paint
         {
+            sound: 'default',
             regex: /\b(?:draw(?:ing)?|pixel(?:s)?|wplace|canvas|template|ms\s*paint|artwork)\b/i,
             action: () => randomChoice([
                 "we need to finish the calculator art",
@@ -710,6 +770,7 @@
         },
         // 32. Minecraft / redstone / server / ghast
         {
+            sound: 'default',
             regex: /\b(?:minecraft|redstone|server|ghast|ender\s*dragon|diamond|herobrine)\b/i,
             action: () => randomChoice([
                 "rewrite it in redstone",
@@ -721,6 +782,7 @@
         },
         // 33. OS versions / updates / jailbreak / artifice
         {
+            sound: 'tech',
             regex: /\b(?:os\s*\d|version|update|upgrade|jailbreak|artifice|5\.8\.3)\b/i,
             action: () => randomChoice([
                 "don't download 5.8.3, they blocked the exploit",
@@ -732,6 +794,7 @@
         },
         // 34. Money / prices / cost / sue / million
         {
+            sound: 'default',
             regex: /\b(?:\$\d+|\d+\s*(?:cents?|dollars?|euros?)|price|cost|sue|million|robux)\b/i,
             action: () => randomChoice([
                 "in today's economy??",
@@ -743,6 +806,7 @@
         },
         // 35. Dreams / nightmares / sleep / tired
         {
+            sound: 'default',
             regex: /\b(?:dream(?:t|ing)?|nightmare|asleep|sleep(?:ing)?|tired|yawn)\b/i,
             action: () => randomChoice([
                 "i had a dream about calculators",
@@ -754,6 +818,7 @@
         },
         // 36. Memes / jokes / kidding / lol / lmao / bruh / womp
         {
+            sound: 'social',
             regex: /\b(?:meme(?:s)?|joke(?:s|ing)?|kidding|lol+|lmao+|bruh+|womp|slop)\b/i,
             action: () => randomChoice([
                 "womp womp",
@@ -765,6 +830,7 @@
         },
         // 37. Roleplay asterisks (*hides*, *runs*, *dies*, etc.)
         {
+            sound: 'social',
             regex: /\*(?:hides?|runs?|dies?|shrugs?|crying|laughs?)\*/i,
             action: (m) => randomChoice([
                 `${m[0]} right behind you`,
@@ -776,6 +842,7 @@
         },
         // 38. Help / stuck / how do i
         {
+            sound: 'question',
             regex: /\b(?:help(?:\s+me)?|stuck|how\s+(?:do|can)\s+i|any\s+idea|fix\s+this)\b/i,
             action: () => randomChoice([
                 "have you tried reading the readme?",
@@ -787,6 +854,7 @@
         },
         // 39. Disappeared / gone / where have you been
         {
+            sound: 'social',
             regex: /\b(?:disappeared|where\s+have\s+you\s+been|haven't\s+seen|gone|vanished)\b/i,
             action: () => randomChoice([
                 "i was in the walls",
@@ -798,6 +866,7 @@
         },
         // 40. New / first time / newbie
         {
+            sound: 'greeting',
             regex: /\b(?:newbie|first\s+time|just\s+joined|never\s+(?:used|tried|heard)|noob)\b/i,
             action: () => randomChoice([
                 "welcome to calculator land",
@@ -809,6 +878,7 @@
         },
         // 41. Ads / adblock / popups
         {
+            sound: 'tech',
             regex: /\b(?:ads?|adblock|popups?|tracker|revenue)\b/i,
             action: () => randomChoice([
                 "ads on a chromebook are rough",
@@ -820,6 +890,7 @@
         },
         // 42. Wikipedia / Internet Archive / articles
         {
+            sound: 'default',
             regex: /\b(?:wikipedia|article|wiki|source|internet\s*archive)\b/i,
             action: () => randomChoice([
                 "if only people knew how to use the internet archive",
@@ -831,6 +902,7 @@
         },
         // 43. Holidays / Christmas / New Year / birthday
         {
+            sound: 'greeting',
             regex: /\b(?:christmas|holidays?|new\s*year(?:'s)?|birthday|hbd|merry)\b/i,
             action: () => randomChoice([
                 "happy holidays!",
@@ -842,6 +914,7 @@
         },
         // 44. Emulators / ROMs / dumping / TILP / TI-Connect
         {
+            sound: 'tech',
             regex: /\b(?:emulator|rom\b|dump(?:ing)?|tilp|ti-?connect|cemu)\b/i,
             action: () => randomChoice([
                 "try ti-connect ce or tilp2",
@@ -853,6 +926,7 @@
         },
         // 45. Files / ZIP / unzip / extract / attachments
         {
+            sound: 'tech',
             regex: /\b(?:zip|unzip|extract|attachment|file\s*manager|8xp)\b/i,
             action: () => randomChoice([
                 "the contents are in the zip",
@@ -864,6 +938,7 @@
         },
         // 46. Politics / government / laws / elections
         {
+            sound: 'default',
             regex: /\b(?:politics|government|election|republic|fascis(?:m|t)|democrat|republican|law)\b/i,
             action: () => randomChoice([
                 "oops, politics again",
@@ -875,6 +950,7 @@
         },
         // 47. Health / autism / vaccines / diagnoses / medical
         {
+            sound: 'default',
             regex: /\b(?:autis(?:m|tic)|vaccines?|diagnos(?:ed|is)|allerg(?:y|ies)|aspergers)\b/i,
             action: () => randomChoice([
                 "people joke about that way too much",
@@ -886,6 +962,7 @@
         },
         // 48. Roller coasters / theme parks / lines / sports
         {
+            sound: 'default',
             regex: /\b(?:roller\s*coaster|coaster|line|park|wonderland|dehydrated|sport)\b/i,
             action: () => randomChoice([
                 "the worst part is waiting in line for hours",
@@ -897,6 +974,7 @@
         },
         // 49. Sound / audio / speakers / headphones
         {
+            sound: 'tech',
             regex: /\b(?:audio|sound|speaker(?:s)?|headphone(?:s)?|volume|music)\b/i,
             action: () => randomChoice([
                 "there was no audio for me",
@@ -908,6 +986,7 @@
         },
         // 50. Internet / outages / Cloudflare / Wi-Fi / lag
         {
+            sound: 'alert',
             regex: /\b(?:cloudflare|wi-?fi|lag(?:ging)?|outage|down|load(?:ing)?|html)\b/i,
             action: () => randomChoice([
                 "cloudflare is down again",
@@ -919,6 +998,7 @@
         },
         // 51. Accounts / passwords / login / signup
         {
+            sound: 'tech',
             regex: /\b(?:account|password|login|log\s*in|sign\s*up|register)\b/i,
             action: () => randomChoice([
                 "forgot your password right after signing up?",
@@ -930,6 +1010,7 @@
         },
         // 52. Moderation / approval / review queue
         {
+            sound: 'default',
             regex: /\b(?:approv(?:e|ed|al)|moderator(?:s)?|review|pending|queue)\b/i,
             action: () => randomChoice([
                 "still waiting for moderator approval",
@@ -941,6 +1022,7 @@
         },
         // 53. Quoting / editing messages
         {
+            sound: 'social',
             regex: /\b(?:quot(?:e|ed|ing)|edit(?:ed|ing)?\s+message|delete\s+message)\b/i,
             action: () => randomChoice([
                 "once someone quotes it, it's there forever 😭",
@@ -952,6 +1034,7 @@
         },
         // 54. Time / hours / minutes / seconds / clocks
         {
+            sound: 'default',
             regex: /\b(?:clock|hour(?:s)?|minute(?:s)?|second(?:s)?|am\b|pm\b|tonight)\b/i,
             action: () => randomChoice([
                 "clock broke lol",
@@ -963,6 +1046,7 @@
         },
         // 55. Size / scale / big / small / medium
         {
+            sound: 'default',
             regex: /\b(?:big|small|medium|tiny|huge|massive|size|scale)\b/i,
             action: () => randomChoice([
                 "medium makes sense",
@@ -974,6 +1058,7 @@
         },
         // 56. Sad / crying / RIP / tragedy
         {
+            sound: 'social',
             regex: /\b(?:r\.?i\.?p\.?|died|dead|crying|sad|tragic)\b/i,
             action: () => randomChoice([
                 "yeah, that's really sad",
@@ -985,6 +1070,7 @@
         },
         // 57. Patents / copyright / legal / rules
         {
+            sound: 'default',
             regex: /\b(?:patent|copyright|legal|rule\s*\d+|terms|tos)\b/i,
             action: () => randomChoice([
                 "don't say the idea or they'll patent it",
@@ -996,6 +1082,7 @@
         },
         // 58. Languages / French / German / bilingual / translation
         {
+            sound: 'social',
             regex: /\b(?:french|german|spanish|bilingual|language|translate|english)\b/i,
             action: () => randomChoice([
                 "bilingual chat moments",
@@ -1007,6 +1094,7 @@
         },
         // 59. Gratitude / thanks / thx / appreciate
         {
+            sound: 'greeting',
             regex: /\b(?:thank(?:s|\s+you)?|thx|ty|appreciate)\b/i,
             action: () => randomChoice([
                 "no problem",
@@ -1018,6 +1106,7 @@
         },
         // 60. Question marks / confusion fallback (routed through getQuestionResponse)
         {
+            sound: 'question',
             regex: /(?:\?+|^(?:what+|huh+|waht+|uh+|err+)[.!?]*$)/i,
             action: (_m, cleaned) => getQuestionResponse(cleaned)
         }
@@ -1028,7 +1117,10 @@
 
         for (let rule of PATTERNS) {
             const match = cleaned.match(rule.regex);
-            if (match) return rule.action(match, cleaned);
+            if (match) {
+                SoundFX.pattern(rule.sound || 'default');
+                return rule.action(match, cleaned);
+            }
         }
 
         const words = (cleaned.match(/\b\w+\b/g) || []).filter(w => w.length > 3);
