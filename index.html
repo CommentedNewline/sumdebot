@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>nikkybot terminal</title>
+    <style>
+        body {
+            background-color: #111;
+            color: #33ff33;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+        #chat-log {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+        .user-msg { color: #cccccc; }
+        .bot-msg { color: #33ff33; }
+        .sys-msg { color: #888888; font-style: italic; }
+        #input-line {
+            display: flex;
+            align-items: center;
+        }
+        #prompt { margin-right: 8px; }
+        input {
+            background: transparent;
+            border: none;
+            color: #cccccc;
+            font-family: inherit;
+            font-size: 16px;
+            flex-grow: 1;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="chat-log">
+    <div class="sys-msg">Loading corpus model...</div>
+</div>
+
+<div id="input-line">
+    <span id="prompt">You&gt;</span>
+    <input type="text" id="user-input" autocomplete="off" autofocus disabled>
+</div>
+
+<script>
+    let model = null;
+    const chatLog = document.getElementById('chat-log');
+    const userInput = document.getElementById('user-input');
+
+    // Load the pre-compiled JSON model
+    fetch('markov_model.json')
+        .then(res => res.json())
+        .then(data => {
+            model = data;
+            chatLog.innerHTML = '<div class="sys-msg">nikkybot clone initialized. Type something below.</div>';
+            userInput.disabled = false;
+            userInput.focus();
+        })
+        .catch(err => {
+            chatLog.innerHTML += '<div class="sys-msg">Error loading markov_model.json. Make sure it is in the same folder.</div>';
+        });
+
+    function randomChoice(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateMarkov(seedWord = null) {
+        if (!model || !model.starts.length) return "...";
+
+        let currentKey = null;
+
+        // Try to find a starting pair that begins with the seedWord
+        if (seedWord) {
+            const lowerSeed = seedWord.toLowerCase();
+            const matchingStarts = Object.keys(model.chain).filter(k => 
+                k.toLowerCase().startsWith(lowerSeed + " ")
+            );
+            if (matchingStarts.length > 0) {
+                currentKey = randomChoice(matchingStarts);
+            }
+        }
+
+        // Fallback to a random sentence starter
+        if (!currentKey) {
+            currentKey = randomChoice(model.starts);
+        }
+
+        let output = currentKey.split(" ");
+        let maxWords = 30;
+
+        while (output.length < maxWords) {
+            const nextOptions = model.chain[currentKey];
+            if (!nextOptions || nextOptions.length === 0) break;
+
+            const nextWord = randomChoice(nextOptions);
+            if (nextWord === null) break; // Reached end of sentence
+
+            output.push(nextWord);
+            currentKey = `${output[output.length - 2]} ${output[output.length - 1]}`;
+        }
+
+        return output.join(" ");
+    }
+
+    // Regex Pattern Rules
+    const PATTERNS = [
+        {
+            regex: /^(hi|hello|hey|sup)\b/i,
+            action: () => randomChoice(["hey", "sup", "oh, it's you."])
+        },
+        {
+            regex: /\bwhy\b/i,
+            action: () => generateMarkov("because")
+        },
+        {
+            regex: /\b(?:what|who|where)\s+(?:is|are)\s+([a-zA-Z0-9_]+)/i,
+            action: (m) => generateMarkov(m[1])
+        },
+        {
+            regex: /\?$/,
+            action: () => randomChoice(["yes.", "no.", "definitely not.", generateMarkov()])
+        },
+        {
+            regex: /\byou are\s+(.+)/i,
+            action: (m) => `no, YOU are ${m[1].replace(/[.!?]+$/, '')}!`
+        }
+    ];
+
+    function getResponse(input) {
+        const cleaned = input.trim();
+
+        for (let rule of PATTERNS) {
+            const match = cleaned.match(rule.regex);
+            if (match) return rule.action(match);
+        }
+
+        const words = (cleaned.match(/\b\w+\b/g) || []).filter(w => w.length > 3);
+        if (words.length > 0 && Math.random() < 0.6) {
+            return generateMarkov(randomChoice(words));
+        }
+
+        return generateMarkov();
+    }
+
+    function appendMessage(sender, text, className) {
+        const div = document.createElement('div');
+        div.className = className;
+        div.textContent = `${sender}> ${text}`;
+        chatLog.appendChild(div);
+        chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    userInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && userInput.value.trim() !== '') {
+            const text = userInput.value;
+            userInput.value = '';
+            
+            appendMessage('You', text, 'user-msg');
+            
+            // Slight delay to feel like a real chat response
+            setTimeout(() => {
+                const reply = getResponse(text);
+                appendMessage('nikkybot', reply, 'bot-msg');
+            }, 250);
+        }
+    });
+</script>
+
+</body>
+</html>
