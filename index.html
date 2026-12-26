@@ -76,7 +76,7 @@
 <script>
     let model = null;
     const chatLog = document.getElementById('chat-log');
-    const userInput = document.getElementById('user-input');
+    const userInput = document.getElementById('user-input');f
     const muteBtn = document.getElementById('mute-btn');
 
     // Web Audio API Synthesizer (no external audio files needed)
@@ -199,8 +199,7 @@
                 throw new Error('Invalid model format');
             }
             model = data;
-            chatLog.innerHTML = '<div class="sys-msg">sumdebot is ready for action</div>';
-            chatLog.innerHTML = '<div class="sys-msg">type something to begin chatting</div>';
+            chatLog.innerHTML = '<div class="sys-msg">sumdebot is ready for action<br>type something to begin chatting</div>';
             userInput.disabled = false;
             userInput.focus();
             SoundFX.ready();
