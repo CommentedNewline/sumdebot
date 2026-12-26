@@ -16,6 +16,24 @@
             height: 100vh;
             box-sizing: border-box;
         }
+        #top-bar {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 8px;
+        }
+        #mute-btn {
+            background: transparent;
+            border: 1px solid #444;
+            color: #cccccc;
+            font-family: inherit;
+            font-size: 13px;
+            padding: 4px 10px;
+            cursor: pointer;
+        }
+        #mute-btn:hover {
+            border-color: #38a9ff;
+            color: #38a9ff;
+        }
         #chat-log {
             flex-grow: 1;
             overflow-y: auto;
@@ -44,6 +62,10 @@
 </head>
 <body>
 
+<div id="top-bar">
+    <button id="mute-btn" type="button">Sound: ON</button>
+</div>
+
 <div id="chat-log">
     <div class="sys-msg">Loading corpus model...</div>
 </div>
@@ -57,6 +79,88 @@
     let model = null;
     const chatLog = document.getElementById('chat-log');
     const userInput = document.getElementById('user-input');
+    const muteBtn = document.getElementById('mute-btn');
+
+    // Web Audio API Synthesizer (no external audio files needed)
+    const SoundFX = {
+        ctx: null,
+        muted: false,
+
+        ensureContext() {
+            if (this.muted) return null;
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    this.ctx = new AudioCtx();
+                }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+        },
+
+        playTone({ freq = 440, endFreq = null, duration = 0.06, type = 'square', gain = 0.04, delay = 0 }) {
+            const ctx = this.ensureContext();
+            if (!ctx) return;
+
+            const startTime = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const amp = ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+            if (endFreq !== null) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + duration);
+            }
+
+            amp.gain.setValueAtTime(0.0001, startTime);
+            amp.gain.linearRampToValueAtTime(gain, startTime + 0.005);
+            amp.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc.connect(amp);
+            amp.connect(ctx.destination);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.01);
+        },
+
+        keyClick() {
+            const jitter = (Math.random() - 0.5) * 90;
+            this.playTone({ freq: 240 + jitter, endFreq: 110, duration: 0.025, type: 'triangle', gain: 0.025 });
+        },
+
+        send() {
+            this.playTone({ freq: 520, endFreq: 780, duration: 0.06, type: 'square', gain: 0.035 });
+        },
+
+        reply() {
+            this.playTone({ freq: 660, duration: 0.055, type: 'square', gain: 0.035, delay: 0 });
+            this.playTone({ freq: 880, duration: 0.075, type: 'square', gain: 0.035, delay: 0.06 });
+        },
+
+        alert() {
+            this.playTone({ freq: 210, endFreq: 130, duration: 0.14, type: 'sawtooth', gain: 0.04, delay: 0 });
+            this.playTone({ freq: 170, endFreq: 100, duration: 0.16, type: 'sawtooth', gain: 0.04, delay: 0.14 });
+        },
+
+        ready() {
+            this.playTone({ freq: 440, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0 });
+            this.playTone({ freq: 587.33, duration: 0.06, type: 'triangle', gain: 0.04, delay: 0.07 });
+            this.playTone({ freq: 880, duration: 0.09, type: 'triangle', gain: 0.04, delay: 0.14 });
+        },
+
+        toggleMute() {
+            this.muted = !this.muted;
+            muteBtn.textContent = this.muted ? 'Sound: OFF' : 'Sound: ON';
+            if (!this.muted) {
+                this.ensureContext();
+                this.playTone({ freq: 600, duration: 0.05, type: 'triangle', gain: 0.035 });
+            }
+        }
+    };
+
+    muteBtn.addEventListener('click', () => SoundFX.toggleMute());
 
     // Load and validate the pre-compiled JSON model
     fetch('markov_model.json')
@@ -69,9 +173,11 @@
             chatLog.innerHTML = '<div class="sys-msg">sumdebot is ready for action</div>';
             userInput.disabled = false;
             userInput.focus();
+            SoundFX.ready();
         })
         .catch(() => {
             chatLog.innerHTML += '<div class="sys-msg">Error loading markov_model.json. Make sure it is in the same folder and formatted properly.</div>';
+            SoundFX.alert();
         });
 
     function randomChoice(items) {
@@ -940,6 +1046,7 @@
             return text || generateMarkov();
         } catch (err) {
             console.error("Bot response error:", err);
+            SoundFX.alert();
             return "...";
         }
     }
@@ -956,13 +1063,17 @@
         if (e.key === 'Enter' && userInput.value.trim() !== '') {
             const text = userInput.value;
             userInput.value = '';
-            
+
+            SoundFX.send();
             appendMessage('You', text, 'user-msg');
-            
+
             setTimeout(() => {
                 const reply = safeGetResponse(text);
                 appendMessage('sumdebot', reply, 'bot-msg');
+                SoundFX.reply();
             }, 250);
+        } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+            SoundFX.keyClick();
         }
     });
 </script>
