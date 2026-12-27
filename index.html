@@ -167,8 +167,9 @@
         return width;
     }
 
-    function spawnEnterSparkles(text, color, anchorEl = userInput) {
+    function spawnEnterSparkles(text, anchorEl = userInput) {
         const rect = anchorEl.getBoundingClientRect();
+        const computedColor = window.getComputedStyle(anchorEl).color;
         const textWidth = Math.min(measureTextWidth(text, anchorEl), Math.max(12, rect.width));
         const startX = rect.left;
         const originY = rect.top + rect.height / 2;
@@ -185,7 +186,7 @@
             el.textContent = glyphs[i % glyphs.length];
             el.style.left = `${spawnX}px`;
             el.style.top = `${originY}px`;
-            el.style.color = color;
+            el.style.color = computedColor;
 
             const dx = `${(Math.random() - 0.5) * 28}px`;
             const dy = `${-18 - Math.random() * 34}px`;
@@ -1356,8 +1357,10 @@
 
             const text = userInput.value;
             const isSlashCommand = text.trim().startsWith('/');
-            const sparkleColor = isSlashCommand ? '#cccccc' : '#38a9ff';
-            spawnEnterSparkles(text, sparkleColor, userInput);
+            const prevColor = userInput.style.color;
+            userInput.style.color = isSlashCommand ? '#cccccc' : '#38a9ff';
+            spawnEnterSparkles(text, userInput);
+            userInput.style.color = prevColor;
 
             userInput.value = '';
             historyIndex = -1;
