@@ -245,6 +245,8 @@
     }
 
     function spawnEnterSparkles(text, anchorEl = userInput) {
+        if (document.body.classList.contains('mobile-layout')) return;
+
         const rect = anchorEl.getBoundingClientRect();
         const computedColor = window.getComputedStyle(anchorEl).color;
         const textWidth = Math.min(measureTextWidth(text, anchorEl), Math.max(12, rect.width));
@@ -597,6 +599,15 @@
     // Regex Pattern Rules
     const PATTERNS = [
         {
+            sound: 'greeting',
+            regex: /^(?:g+n+i+g+h+t+|good\s*night|nighty\s*night|night+|bye+|goodbye|c+y+a+|see\s*(?:ya|you)(?:\s+later)?|later+|peace(?:\s*out)?|im\s+out|i'm\s+out)\b/i,
+            action: () => randomChoice([
+                "bye my rizzler",
+                "goodnight my rizzler",
+                "cya my rizzler"
+            ])
+        },
+        {
             sound: 'alert',
             regex: /\b(?:f+u+c+k+|s+h+i+t+|b+i+t+c+h+|d+a+m+n+|b+a+s+t+a+r+d+|c+r+a+p+|p+i+s+s+|a+s+s+h+o+l+e+|d+u+m+b+a+s+s+)\b/i,
             action: () => randomChoice([
@@ -726,17 +737,6 @@
                 "good morning 🙂",
                 "still half asleep",
                 "morning already??"
-            ])
-        },
-        {
-            sound: 'greeting',
-            regex: /\b(?:g+n+i+g+h+t+|good\s*night|nighty\s*night|bedtime)\b/i,
-            action: () => randomChoice([
-                "gnight",
-                "good night",
-                "nighty night!",
-                "don't stay up too late",
-                "see you tomorrow"
             ])
         },
         {
