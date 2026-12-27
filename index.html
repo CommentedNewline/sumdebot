@@ -169,6 +169,7 @@
         "did you fall asleep on the spacebar?"
     ];
     const inputHistory = [];
+    const recentReplies = [];
     let historyIndex = -1;
     let historyDraft = '';
 
@@ -444,18 +445,66 @@
             SoundFX.alert();
         });
 
+    const GENERIC_FILLERS = new Set([
+        "interesting",
+        "probably",
+        "probably.",
+        "i don't get it at all",
+        "i don't get it.",
+        "check previous comments.",
+        "check previous comments",
+        "okay",
+        "cool!",
+        "kinda",
+        "maybe",
+        "hmm."
+    ]);
+
+    function evaluateCandidate(item) {
+        const value = typeof item === "function" ? item() : item;
+        return value == null ? "" : String(value);
+    }
+
     function randomChoice(items) {
         if (!Array.isArray(items) || items.length === 0) return "";
-        const picked = items[Math.floor(Math.random() * items.length)];
-        const value = typeof picked === "function" ? picked() : picked;
-        return value == null ? "" : String(value);
+        const evaluated = items.map(item => {
+            const text = evaluateCandidate(item).trim();
+            const lower = text.toLowerCase();
+            const isGeneric = GENERIC_FILLERS.has(lower);
+            const isRecent = recentReplies.includes(lower);
+            let weight = 1;
+            if (isGeneric) weight *= 0.25;
+            if (isRecent) weight *= 0.15;
+            return { text, weight };
+        }).filter(entry => entry.text.length > 0);
+
+        if (evaluated.length === 0) return "";
+
+        const totalWeight = evaluated.reduce((sum, e) => sum + e.weight, 0);
+        let roll = Math.random() * totalWeight;
+        for (const entry of evaluated) {
+            roll -= entry.weight;
+            if (roll <= 0) return entry.text;
+        }
+        return evaluated[evaluated.length - 1].text;
+    }
+
+    function recordRecentReply(text) {
+        const normalized = String(text || "").trim().toLowerCase();
+        if (!normalized) return;
+        recentReplies.push(normalized);
+        if (recentReplies.length > 8) {
+            recentReplies.shift();
+        }
     }
 
     setInterval(() => {
         if (!model || isReplying || idlePromptSent) return;
         if (Date.now() - lastActivityAt >= IDLE_THRESHOLD_MS) {
             idlePromptSent = true;
-            appendMessage('sumdebot', randomChoice(IDLE_PHRASES), 'bot-msg');
+            const idleLine = randomChoice(IDLE_PHRASES);
+            recordRecentReply(idleLine);
+            appendMessage('sumdebot', idleLine, 'bot-msg');
             SoundFX.pattern('social');
         }
     }, 2000);
@@ -464,7 +513,13 @@
         "Interesting",
         "I don't get it at all",
         "Probably",
-        "Check previous comments."
+        "Check previous comments.",
+        "womp womp",
+        "bro what",
+        "sumde here",
+        "skill issue honestly",
+        "no idea man",
+        "fair enough"
     ];
 
     function pickBiasedSeedKey(seedWord) {
@@ -573,7 +628,7 @@
                 "depends on the day",
                 "Neither",
                 "Both",
-                "I don't get it at all",
+                () => generateMarkov(seed),
                 () => generateMarkov(seed)
             ]);
         }
@@ -582,12 +637,11 @@
             return randomChoice([
                 "have you tried reading the readme?",
                 "no idea, i just press buttons until it works",
-                "check previous messages",
                 "seems like a skill issue",
                 "Have you tried reading the readme",
                 "I don't know how you can achieve that",
-                "Check previous comments",
                 "I could have a skill issue",
+                () => generateMarkov(seed),
                 () => generateMarkov(seed)
             ]);
         }
@@ -614,8 +668,8 @@
                 "ask someone who actually knows",
                 "Who asked",
                 "I don't know",
-                "Check previous comments",
                 "Bro where have you been",
+                () => generateMarkov(seed),
                 () => generateMarkov(seed)
             ]);
         }
@@ -623,11 +677,11 @@
         if (/^(?:what|why|which)\b/i.test(text)) {
             return randomChoice([
                 () => generateMarkov(seed),
+                () => generateMarkov(seed),
                 "good question, no answer",
                 "you ask some weird stuff",
                 "i don't get it either",
                 "maybe check the docs",
-                "I don't get it at all",
                 "My point was why",
                 "What even happened",
                 "What's a what?"
@@ -639,13 +693,12 @@
             "no.",
             "nope",
             "yup",
-            "probably",
             "of course not 😭",
             "definitely not.",
             "leave me alone troll",
             "Answer: No, it doesn't.",
             "Yes.",
-            "Probably",
+            () => generateMarkov(seed),
             () => generateMarkov(seed)
         ]);
     }
@@ -2015,7 +2068,7 @@
                 "A world ending theory!",
                 "Also sounds very cultish.",
                 "Next thing you're going to tell me is that there's snow falling on the banner",
-                "Interesting"
+                "sus theory tbh"
             ]
         },
         // 80. Space, Universe & Atoms
@@ -2295,7 +2348,7 @@
         {
             category: "you_are_statements",
             sound: "social",
-            regex: /\b(?:you are|you're|ur)\s+([^.!?]+)/i,
+            regex: /\b(?:you are|you're|ur)\s+([^.!?,;]+)/i,
             responses: [
                 (m) => `i'm not ${m[1].trim()}, you are`,
                 (m) => `no, YOU are ${m[1].trim()}!`,
@@ -2444,11 +2497,11 @@
             sound: "default",
             regex: /^[a-zA-Z0-9_]+$/,
             responses: [
-                "kinda",
-                "Probably",
-                "Interesting",
-                "Okay",
-                "Cool!"
+                (m) => generateMarkov(m[0], { allowFallback: false }) || "word.",
+                "real",
+                "wild",
+                "not even wrong",
+                "ok then"
             ]
         },
         // 112. "Wait / Hold on / Stop"
@@ -2470,11 +2523,11 @@
             sound: "default",
             regex: /\b(?:maybe|probably|perhaps|possibly)\b/i,
             responses: [
-                "Maybe",
                 "Most Likely.",
-                "Probably.",
                 "Probably because webhooks don't send over the original replied messages",
-                "Any social media platform probably."
+                "Any social media platform probably.",
+                "50/50 odds",
+                () => generateMarkov()
             ]
         },
         // 114. "Good / Nice / Cool / Awesome"
@@ -2487,7 +2540,7 @@
                 "Looks good!",
                 "That's a great imagination",
                 "That would be a great idea 😆",
-                "Cool :)"
+                "solid"
             ]
         },
         // 115. "Bad / Terrible / Awful / Hard"
@@ -2571,7 +2624,7 @@
     ];
 
     function matchPatternResponse(cleaned) {
-        for (let rule of PATTERNS) {
+        for (const rule of PATTERNS) {
             const match = cleaned.match(rule.regex);
             if (match) {
                 SoundFX.pattern(rule.sound || 'default');
@@ -2586,6 +2639,9 @@
     }
 
     function generateOtherResponse(cleaned) {
+        if (!model || !Array.isArray(model.starts) || model.starts.length === 0) {
+            return null;
+        }
         const words = (cleaned.match(/\b\w+\b/g) || []).filter(w => w.length > 3);
         const seed = words.length > 0 && Math.random() < 0.6 ? randomChoice(words) : null;
         const markovText = generateMarkov(seed, { allowFallback: false });
@@ -2604,10 +2660,9 @@
             const patternReply = matchPatternResponse(cleaned);
             if (patternReply) return patternReply;
 
-            const words = (cleaned.match(/\b\w+\b/g) || []).filter(w => w.length > 3);
-            if (words.length > 0 && Math.random() < 0.6) {
-                return generateMarkov(randomChoice(words));
-            }
+            const otherReply = generateOtherResponse(cleaned);
+            if (otherReply) return otherReply;
+
             return generateMarkov();
         }
 
@@ -2624,11 +2679,15 @@
         try {
             const reply = getResponse(String(input).slice(0, 500));
             const text = String(reply ?? "").trim();
-            return text && text !== "..." ? text : generateMarkov();
+            const finalText = text && text !== "..." ? text : generateMarkov();
+            recordRecentReply(finalText);
+            return finalText;
         } catch (err) {
             console.error("Bot response error:", err);
             SoundFX.alert();
-            return randomChoice(FALLBACK_REPLIES);
+            const fallbackText = randomChoice(FALLBACK_REPLIES);
+            recordRecentReply(fallbackText);
+            return fallbackText;
         }
     }
 
@@ -2690,7 +2749,9 @@
                 if (!argText) {
                     appendMessage('sys', 'Usage: /seed <word>', 'sys-msg');
                 } else {
-                    appendMessage('sumdebot', generateMarkov(argText), 'bot-msg');
+                    const seeded = generateMarkov(argText);
+                    recordRecentReply(seeded);
+                    appendMessage('sumdebot', seeded, 'bot-msg');
                     SoundFX.reply();
                 }
                 return true;
@@ -2787,7 +2848,9 @@
                     SoundFX.reply();
                 } catch (err) {
                     console.error("Reply delivery error:", err);
-                    pendingEl.textContent = `sumdebot> ${randomChoice(FALLBACK_REPLIES)}`;
+                    const errFallback = randomChoice(FALLBACK_REPLIES);
+                    recordRecentReply(errFallback);
+                    pendingEl.textContent = `sumdebot> ${errFallback}`;
                     scrollLogSmooth();
                     SoundFX.alert();
                 } finally {
