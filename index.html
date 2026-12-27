@@ -14,6 +14,7 @@
             display: flex;
             flex-direction: column;
             height: 100vh;
+            height: 100dvh;
             box-sizing: border-box;
         }
         #mute-btn {
@@ -75,6 +76,12 @@
 
 <script>
     let model = null;
+    let chainKeys = [];
+    let seedIndex = new Map();
+    let sessionMessages = 0;
+    let isReplying = false;
+    const inputHistory = [];
+
     const chatLog = document.getElementById('chat-log');
     const userInput = document.getElementById('user-input');
     const muteBtn = document.getElementById('mute-btn');
@@ -191,21 +198,42 @@
 
     muteBtn.addEventListener('click', () => SoundFX.toggleMute());
 
+    function buildMarkovIndex(chainObj) {
+        chainKeys = Object.keys(chainObj);
+        seedIndex = new Map();
+
+        for (const key of chainKeys) {
+            const words = String(key).toLowerCase().split(/\s+/).filter(Boolean);
+            const uniqueWords = new Set(words);
+            for (const word of uniqueWords) {
+                if (!seedIndex.has(word)) {
+                    seedIndex.set(word, []);
+                }
+                seedIndex.get(word).push(key);
+            }
+        }
+    }
+
     // Load and validate the pre-compiled JSON model
     fetch('markov_model.json')
-        .then(res => res.json())
+        .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+        })
         .then(data => {
             if (!data || !Array.isArray(data.starts) || !data.chain || typeof data.chain !== 'object') {
                 throw new Error('Invalid model format');
             }
             model = data;
-            chatLog.innerHTML = '<div class="sys-msg">sumdebot is ready for action -- type something to begin chatting</div>';
+            buildMarkovIndex(model.chain);
+            chatLog.innerHTML = '';
+            appendMessage('sys', 'sumdebot is ready for action -- type something or /help to begin', 'sys-msg');
             userInput.disabled = false;
             userInput.focus();
             SoundFX.ready();
         })
         .catch(() => {
-            chatLog.innerHTML += '<div class="sys-msg">Error loading markov_model.json. Make sure it is in the same folder and formatted properly.</div>';
+            appendMessage('sys', 'Error loading markov_model.json. Make sure it is in the same folder and formatted properly.', 'sys-msg');
             SoundFX.alert();
         });
 
@@ -224,15 +252,17 @@
         let currentKey = null;
 
         if (seedWord) {
-            const lowerSeed = String(seedWord).toLowerCase();
-            const keys = Object.keys(model.chain);
-            const prefixMatches = keys.filter(k => k.toLowerCase().startsWith(lowerSeed + " "));
-            const containsMatches = prefixMatches.length > 0
-                ? prefixMatches
-                : keys.filter(k => k.toLowerCase().includes(lowerSeed));
+            const lowerSeed = String(seedWord).toLowerCase().trim();
+            const exactWordMatches = seedIndex.get(lowerSeed);
 
-            if (containsMatches.length > 0) {
-                currentKey = randomChoice(containsMatches);
+            if (exactWordMatches && exactWordMatches.length > 0) {
+                const prefixMatches = exactWordMatches.filter(k => k.toLowerCase().startsWith(lowerSeed + " "));
+                currentKey = randomChoice(prefixMatches.length > 0 ? prefixMatches : exactWordMatches);
+            } else if (chainKeys.length > 0) {
+                const partialMatches = chainKeys.filter(k => k.toLowerCase().includes(lowerSeed));
+                if (partialMatches.length > 0) {
+                    currentKey = randomChoice(partialMatches);
+                }
             }
         }
 
@@ -289,7 +319,6 @@
     function getQuestionResponse(text) {
         const seed = extractQuestionSeed(text);
 
-        // Choice questions ("X or Y?")
         if (/\bor\b[^?]*\?+$/i.test(text)) {
             return randomChoice([
                 "the first one",
@@ -300,7 +329,6 @@
             ]);
         }
 
-        // How-to / troubleshooting questions
         if (/^how\s+(?:do|can|does|did|to)\b/i.test(text)) {
             return randomChoice([
                 "have you tried reading the readme?",
@@ -311,7 +339,6 @@
             ]);
         }
 
-        // When / time questions
         if (/^(?:when|what\s+time)\b/i.test(text)) {
             return randomChoice([
                 "soon™",
@@ -322,7 +349,6 @@
             ]);
         }
 
-        // Where / who questions
         if (/^(?:where|who)\b/i.test(text)) {
             return randomChoice([
                 "no clue",
@@ -333,7 +359,6 @@
             ]);
         }
 
-        // Other open-ended questions (what, why, which, etc.)
         if (/^(?:what|why|which)\b/i.test(text)) {
             return randomChoice([
                 () => generateMarkov(seed),
@@ -344,7 +369,6 @@
             ]);
         }
 
-        // Polar / yes-no style questions
         return randomChoice([
             "yes.",
             "no.",
@@ -360,7 +384,6 @@
 
     // Regex Pattern Rules (60 total, >= 5 options per pattern)
     const PATTERNS = [
-        // 1. Greetings
         {
             sound: 'greeting',
             regex: /^(h+i+|h+e+l+o+|h+e+y+|s+u+p+|y+o+)\b/i,
@@ -377,7 +400,6 @@
                 "i was just thinking about you"
             ])
         },
-        // 2. "You are / you're / ur" comebacks
         {
             sound: 'social',
             regex: /\b(?:you are|you're|ur)\s+([^.!?]+)/i,
@@ -392,7 +414,6 @@
                 ]);
             }
         },
-        // 3. "Why" questions/statements
         {
             sound: 'question',
             regex: /\bwhy\b/i,
@@ -408,7 +429,6 @@
                 () => generateMarkov("because")
             ])
         },
-        // 4. "What/who/where is/are/'s X"
         {
             sound: 'question',
             regex: /\b(?:what|who|where)(?:'s|\s+(?:is|are))\s+([a-zA-Z0-9_]+)/i,
@@ -420,7 +440,6 @@
                 `i barely know what ${m[1]} is`
             ])
         },
-        // 5. Karma command (!karma and common misspellings)
         {
             sound: 'command',
             regex: /^!(?:k+a+r+m+a+s?|k+a+r+m+|c+a+r+m+a+|k+a+r+a+m+a+|k+m+a+r+a+|k+a+m+r+a+|k+e+r+m+a+)\b(?:\s+(.+))?/i,
@@ -440,7 +459,6 @@
                     "who gets the karma?"
                 ])
         },
-        // 6. Links command (!links)
         {
             sound: 'command',
             regex: /^!links?\b(?:\s+(.+))?/i,
@@ -460,7 +478,6 @@
                     "empty !links command"
                 ])
         },
-        // 7. ++ / -- shorthand karma
         {
             sound: 'command',
             regex: /\b([a-zA-Z0-9_]+)(\+\+|--)\b/,
@@ -480,7 +497,6 @@
                     `rip ${m[1]} karma`
                 ])
         },
-        // 8. Morning greetings
         {
             sound: 'greeting',
             regex: /\b(?:good\s+)?mornin(?:g|')?\b/i,
@@ -492,7 +508,6 @@
                 "morning already??"
             ])
         },
-        // 9. Good night / bedtime
         {
             sound: 'greeting',
             regex: /\b(?:g+n+i+g+h+t+|good\s*night|nighty\s*night|bedtime)\b/i,
@@ -504,7 +519,6 @@
                 "see you tomorrow"
             ])
         },
-        // 10. Calculator models (TI, Casio, HP, Nspire, Voyage)
         {
             sound: 'tech',
             regex: /\b(?:ti-?(?:8[0234]|89|9[012])|nspire|voyage\s*200|casio|hp\s*(?:38|48)g?|cg100)\b/i,
@@ -516,7 +530,6 @@
                 "graphing or scientific?"
             ])
         },
-        // 11. TI-Basic
         {
             sound: 'tech',
             regex: /\bti-?basic\b/i,
@@ -528,7 +541,6 @@
                 "labels only go up to 2 chars"
             ])
         },
-        // 12. C / C++ / ASM / eZ80 / Python / Java
         {
             sound: 'tech',
             regex: /\b(?:c\+\+|assembly|asm|ez80|z88dk|java|python|println)\b/i,
@@ -540,7 +552,6 @@
                 () => generateMarkov("code")
             ])
         },
-        // 13. RAM / memory / archive
         {
             sound: 'tech',
             regex: /\b(?:ram|memory|storage|archive|garbage\s*collect)\b/i,
@@ -552,7 +563,6 @@
                 "check the archives"
             ])
         },
-        // 14. School / homework / classes / exams
         {
             sound: 'default',
             regex: /\b(?:school|homework|class|teacher|gpa|exam|test|grade)\b/i,
@@ -564,7 +574,6 @@
                 "school wifi blocks everything"
             ])
         },
-        // 15. AI / ChatGPT / LLM / Grok / Copilot
         {
             sound: 'tech',
             regex: /\b(?:chatgpt|llm|ai\b|grok|copilot|neuralink)\b/i,
@@ -576,7 +585,6 @@
                 "not everything is ai"
             ])
         },
-        // 16. Bans / mods / timeouts
         {
             sound: 'alert',
             regex: /\b(?:ban\s+him|ban\s+them|get\s+banned|time\s+you\s+out|@mods|mod(?:s|erator)?)\b/i,
@@ -588,7 +596,6 @@
                 "calm down with the bans"
             ])
         },
-        // 17. Blocking users
         {
             sound: 'social',
             regex: /\b(?:block(?:ed|ing)?\s+(?:him|her|them|you|everyone)|i\s+blocked)\b/i,
@@ -600,7 +607,6 @@
                 "fair enough"
             ])
         },
-        // 18. Keyboards / typing / keys / caps lock
         {
             sound: 'tech',
             regex: /\b(?:keyboard|wpm|mechanical|membrane|keybind|caps\s*lock|popped\s*off)\b/i,
@@ -612,7 +618,6 @@
                 "good for gaming, bad for typing"
             ])
         },
-        // 19. Fonts / Ubuntu / display names
         {
             sound: 'tech',
             regex: /\b(?:font|ubuntu|comic\s*sans|monospaced|display\s*name|username)\b/i,
@@ -624,7 +629,6 @@
                 "interesting username choice"
             ])
         },
-        // 20. Discord / IRC / SAX / Matrix / webhooks
         {
             sound: 'tech',
             regex: /\b(?:discord|irc|sax|matrix|webhook|xmpp)\b/i,
@@ -636,7 +640,6 @@
                 "discord shows newest at the bottom"
             ])
         },
-        // 21. Spam / bots / webscrapers
         {
             sound: 'alert',
             regex: /\b(?:spam|spammers?|bot\s*takeover|webscraper|scraper|flod)\b/i,
@@ -648,7 +651,6 @@
                 "ignore the spammers"
             ])
         },
-        // 22. Rickrolls / links / URL shorteners
         {
             sound: 'social',
             regex: /\b(?:rickroll|url\s*shortener|link\s*me|redirect|url)\b/i,
@@ -660,7 +662,6 @@
                 "never gonna give you up"
             ])
         },
-        // 23. Bugs / errors / crashes / loops / freezing
         {
             sound: 'alert',
             regex: /\b(?:bug|glitch|error|freez(?:e|es|ing)|crash(?:es|ed)?|forever\s*loop)\b/i,
@@ -672,7 +673,6 @@
                 "classic bug behavior"
             ])
         },
-        // 24. Food / snacks / drinks
         {
             sound: 'default',
             regex: /\b(?:eat(?:ing)?|hungry|food|waffles?|fondue|cauliflower|milk|oreos?|peanut\s*butter|fries)\b/i,
@@ -684,7 +684,6 @@
                 "my milk has chunks in it"
             ])
         },
-        // 25. Canada / geography / weather / timezones / snow
         {
             sound: 'default',
             regex: /\b(?:canada|ontario|kelowna|timezone|utc|celsius|fahrenheit|snow|weather)\b/i,
@@ -696,7 +695,6 @@
                 "which timezone are you in?"
             ])
         },
-        // 26. Math / pi / numbers / 67 / 0.1 + 0.2
         {
             sound: 'tech',
             regex: /\b(?:pi\b|math|sqrt|factorial|modulo|0\.1\s*\+\s*0\.2|6\s*\*?\s*7|integer)\b/i,
@@ -708,7 +706,6 @@
                 "check the order of operations"
             ])
         },
-        // 27. Age / years old / born
         {
             sound: 'social',
             regex: /\b(?:how\s+old|years?\s+old|my\s+age|born\s+in|turning\s+\d+)\b/i,
@@ -720,7 +717,6 @@
                 "age is just a number in hex"
             ])
         },
-        // 28. Apologies / sorry / oops
         {
             sound: 'social',
             regex: /\b(?:i'm\s+sorry|im\s+sorry|my\s+bad|apologies|oops|whoops)\b/i,
@@ -732,7 +728,6 @@
                 "apology accepted"
             ])
         },
-        // 29. "Same" / agreement
         {
             sound: 'social',
             regex: /^(?:same(?:\s+here)?|agreed|true|based|real|facts)\b/i,
@@ -744,7 +739,6 @@
                 "100%"
             ])
         },
-        // 30. Typos / spelling / autocorrect / voice-to-text
         {
             sound: 'social',
             regex: /\b(?:typo|spell(?:ing)?|autocorrect|meant\s+to\s+say|misspell(?:ing)?|voice\s+to\s+text)\b/i,
@@ -756,7 +750,6 @@
                 "autocorrect strikes again"
             ])
         },
-        // 31. Drawing / pixels / wplace / canvas / MS Paint
         {
             sound: 'default',
             regex: /\b(?:draw(?:ing)?|pixel(?:s)?|wplace|canvas|template|ms\s*paint|artwork)\b/i,
@@ -768,7 +761,6 @@
                 "nice color palette"
             ])
         },
-        // 32. Minecraft / redstone / server / ghast
         {
             sound: 'default',
             regex: /\b(?:minecraft|redstone|server|ghast|ender\s*dragon|diamond|herobrine)\b/i,
@@ -780,7 +772,6 @@
                 "mc.cemetech.net?"
             ])
         },
-        // 33. OS versions / updates / jailbreak / artifice
         {
             sound: 'tech',
             regex: /\b(?:os\s*\d|version|update|upgrade|jailbreak|artifice|5\.8\.3)\b/i,
@@ -792,7 +783,6 @@
                 "artifice v2.0?"
             ])
         },
-        // 34. Money / prices / cost / sue / million
         {
             sound: 'default',
             regex: /\b(?:\$\d+|\d+\s*(?:cents?|dollars?|euros?)|price|cost|sue|million|robux)\b/i,
@@ -804,7 +794,6 @@
                 "budget says no"
             ])
         },
-        // 35. Dreams / nightmares / sleep / tired
         {
             sound: 'default',
             regex: /\b(?:dream(?:t|ing)?|nightmare|asleep|sleep(?:ing)?|tired|yawn)\b/i,
@@ -816,7 +805,6 @@
                 "weirdest dream ever"
             ])
         },
-        // 36. Memes / jokes / kidding / lol / lmao / bruh / womp
         {
             sound: 'social',
             regex: /\b(?:meme(?:s)?|joke(?:s|ing)?|kidding|lol+|lmao+|bruh+|womp|slop)\b/i,
@@ -828,7 +816,6 @@
                 "classic joke"
             ])
         },
-        // 37. Roleplay asterisks (*hides*, *runs*, *dies*, etc.)
         {
             sound: 'social',
             regex: /\*(?:hides?|runs?|dies?|shrugs?|crying|laughs?)\*/i,
@@ -840,7 +827,6 @@
                 "calm down 😭"
             ])
         },
-        // 38. Help / stuck / how do i
         {
             sound: 'question',
             regex: /\b(?:help(?:\s+me)?|stuck|how\s+(?:do|can)\s+i|any\s+idea|fix\s+this)\b/i,
@@ -852,7 +838,6 @@
                 "maybe check the docs"
             ])
         },
-        // 39. Disappeared / gone / where have you been
         {
             sound: 'social',
             regex: /\b(?:disappeared|where\s+have\s+you\s+been|haven't\s+seen|gone|vanished)\b/i,
@@ -864,7 +849,6 @@
                 "still here"
             ])
         },
-        // 40. New / first time / newbie
         {
             sound: 'greeting',
             regex: /\b(?:newbie|first\s+time|just\s+joined|never\s+(?:used|tried|heard)|noob)\b/i,
@@ -876,7 +860,6 @@
                 "greetings newcomer"
             ])
         },
-        // 41. Ads / adblock / popups
         {
             sound: 'tech',
             regex: /\b(?:ads?|adblock|popups?|tracker|revenue)\b/i,
@@ -888,7 +871,6 @@
                 "use an adblocker maybe"
             ])
         },
-        // 42. Wikipedia / Internet Archive / articles
         {
             sound: 'default',
             regex: /\b(?:wikipedia|article|wiki|source|internet\s*archive)\b/i,
@@ -900,7 +882,6 @@
                 "good old archive.org"
             ])
         },
-        // 43. Holidays / Christmas / New Year / birthday
         {
             sound: 'greeting',
             regex: /\b(?:christmas|holidays?|new\s*year(?:'s)?|birthday|hbd|merry)\b/i,
@@ -912,7 +893,6 @@
                 "celebrating already?"
             ])
         },
-        // 44. Emulators / ROMs / dumping / TILP / TI-Connect
         {
             sound: 'tech',
             regex: /\b(?:emulator|rom\b|dump(?:ing)?|tilp|ti-?connect|cemu)\b/i,
@@ -924,7 +904,6 @@
                 "emulator saves time"
             ])
         },
-        // 45. Files / ZIP / unzip / extract / attachments
         {
             sound: 'tech',
             regex: /\b(?:zip|unzip|extract|attachment|file\s*manager|8xp)\b/i,
@@ -936,7 +915,6 @@
                 "unzip it first"
             ])
         },
-        // 46. Politics / government / laws / elections
         {
             sound: 'default',
             regex: /\b(?:politics|government|election|republic|fascis(?:m|t)|democrat|republican|law)\b/i,
@@ -948,7 +926,6 @@
                 "interesting take"
             ])
         },
-        // 47. Health / autism / vaccines / diagnoses / medical
         {
             sound: 'default',
             regex: /\b(?:autis(?:m|tic)|vaccines?|diagnos(?:ed|is)|allerg(?:y|ies)|aspergers)\b/i,
@@ -960,7 +937,6 @@
                 "fair enough"
             ])
         },
-        // 48. Roller coasters / theme parks / lines / sports
         {
             sound: 'default',
             regex: /\b(?:roller\s*coaster|coaster|line|park|wonderland|dehydrated|sport)\b/i,
@@ -972,7 +948,6 @@
                 "hope you didn't hit your head"
             ])
         },
-        // 49. Sound / audio / speakers / headphones
         {
             sound: 'tech',
             regex: /\b(?:audio|sound|speaker(?:s)?|headphone(?:s)?|volume|music)\b/i,
@@ -984,7 +959,6 @@
                 "sounds good"
             ])
         },
-        // 50. Internet / outages / Cloudflare / Wi-Fi / lag
         {
             sound: 'alert',
             regex: /\b(?:cloudflare|wi-?fi|lag(?:ging)?|outage|down|load(?:ing)?|html)\b/i,
@@ -996,7 +970,6 @@
                 "check your connection"
             ])
         },
-        // 51. Accounts / passwords / login / signup
         {
             sound: 'tech',
             regex: /\b(?:account|password|login|log\s*in|sign\s*up|register)\b/i,
@@ -1008,7 +981,6 @@
                 "account issues are annoying"
             ])
         },
-        // 52. Moderation / approval / review queue
         {
             sound: 'default',
             regex: /\b(?:approv(?:e|ed|al)|moderator(?:s)?|review|pending|queue)\b/i,
@@ -1020,7 +992,6 @@
                 "did you submit the right version?"
             ])
         },
-        // 53. Quoting / editing messages
         {
             sound: 'social',
             regex: /\b(?:quot(?:e|ed|ing)|edit(?:ed|ing)?\s+message|delete\s+message)\b/i,
@@ -1032,7 +1003,6 @@
                 "nice quote"
             ])
         },
-        // 54. Time / hours / minutes / seconds / clocks
         {
             sound: 'default',
             regex: /\b(?:clock|hour(?:s)?|minute(?:s)?|second(?:s)?|am\b|pm\b|tonight)\b/i,
@@ -1044,7 +1014,6 @@
                 "what time is it for you?"
             ])
         },
-        // 55. Size / scale / big / small / medium
         {
             sound: 'default',
             regex: /\b(?:big|small|medium|tiny|huge|massive|size|scale)\b/i,
@@ -1056,7 +1025,6 @@
                 "huge if true"
             ])
         },
-        // 56. Sad / crying / RIP / tragedy
         {
             sound: 'social',
             regex: /\b(?:r\.?i\.?p\.?|died|dead|crying|sad|tragic)\b/i,
@@ -1068,7 +1036,6 @@
                 "rough day"
             ])
         },
-        // 57. Patents / copyright / legal / rules
         {
             sound: 'default',
             regex: /\b(?:patent|copyright|legal|rule\s*\d+|terms|tos)\b/i,
@@ -1080,7 +1047,6 @@
                 "rules are rules"
             ])
         },
-        // 58. Languages / French / German / bilingual / translation
         {
             sound: 'social',
             regex: /\b(?:french|german|spanish|bilingual|language|translate|english)\b/i,
@@ -1092,7 +1058,6 @@
                 "good practice either way"
             ])
         },
-        // 59. Gratitude / thanks / thx / appreciate
         {
             sound: 'greeting',
             regex: /\b(?:thank(?:s|\s+you)?|thx|ty|appreciate)\b/i,
@@ -1104,7 +1069,6 @@
                 "glad it helped (maybe)"
             ])
         },
-        // 60. Question marks / confusion fallback (routed through getQuestionResponse)
         {
             sound: 'question',
             regex: /(?:\?+|^(?:what+|huh+|waht+|uh+|err+)[.!?]*$)/i,
@@ -1151,11 +1115,97 @@
         chatLog.scrollTop = chatLog.scrollHeight;
     }
 
+    function handleCommand(input) {
+        const [rawCmd, ...args] = input.trim().split(/\s+/);
+        const cmd = rawCmd.toLowerCase();
+        const argText = args.join(' ');
+
+        switch (cmd) {
+            case '/help':
+                appendMessage('sys', [
+                    'Available commands:',
+                    '  /help           - Show this command list',
+                    '  /clear          - Clear the chat log',
+                    '  /mute           - Toggle sound effects on/off',
+                    '  /stats          - Show model & session stats',
+                    '  /seed <word>    - Generate a Markov line from a seed word',
+                    '  /echo <text>    - Echo text as a system message',
+                    '  /history        - Show your last 5 messages'
+                ].join('\n'), 'sys-msg');
+                return true;
+
+            case '/clear':
+                chatLog.innerHTML = '';
+                appendMessage('sys', 'Chat log cleared.', 'sys-msg');
+                return true;
+
+            case '/mute':
+            case '/sound':
+                SoundFX.toggleMute();
+                appendMessage('sys', `Sound is now ${SoundFX.muted ? 'OFF' : 'ON'}.`, 'sys-msg');
+                return true;
+
+            case '/stats': {
+                if (!model) {
+                    appendMessage('sys', 'Model is not loaded yet.', 'sys-msg');
+                    return true;
+                }
+                const startsCount = model.starts.length;
+                const chainCount = chainKeys.length;
+                appendMessage(
+                    'sys',
+                    `Starts: ${startsCount} | Chain keys: ${chainCount} | Messages this session: ${sessionMessages}`,
+                    'sys-msg'
+                );
+                return true;
+            }
+
+            case '/seed':
+                if (!argText) {
+                    appendMessage('sys', 'Usage: /seed <word>', 'sys-msg');
+                } else {
+                    appendMessage('sumdebot', generateMarkov(argText), 'bot-msg');
+                    SoundFX.reply();
+                }
+                return true;
+
+            case '/echo':
+                appendMessage('sys', argText || '(empty echo)', 'sys-msg');
+                return true;
+
+            case '/history':
+                if (inputHistory.length === 0) {
+                    appendMessage('sys', 'No messages in history yet.', 'sys-msg');
+                } else {
+                    const recent = inputHistory.slice(-5).map((m, i) => `  ${i + 1}. ${m}`).join('\n');
+                    appendMessage('sys', `Recent messages:\n${recent}`, 'sys-msg');
+                }
+                return true;
+
+            default:
+                appendMessage('sys', `Unknown command: ${cmd}. Type /help for a list.`, 'sys-msg');
+                return true;
+        }
+    }
+
     userInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && userInput.value.trim() !== '') {
+            if (isReplying) return;
+
             const text = userInput.value;
             userInput.value = '';
 
+            if (text.trim().startsWith('/')) {
+                SoundFX.pattern('command');
+                handleCommand(text);
+                return;
+            }
+
+            sessionMessages++;
+            inputHistory.push(text);
+            if (inputHistory.length > 20) inputHistory.shift();
+
+            isReplying = true;
             SoundFX.send();
             appendMessage('You', text, 'user-msg');
 
@@ -1163,6 +1213,7 @@
                 const reply = safeGetResponse(text);
                 appendMessage('sumdebot', reply, 'bot-msg');
                 SoundFX.reply();
+                isReplying = false;
             }, 250);
         } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
             SoundFX.keyClick();
