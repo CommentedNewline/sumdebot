@@ -155,6 +155,17 @@
     let seedIndex = new Map();
     let sessionMessages = 0;
     let isReplying = false;
+    let lastActivityAt = Date.now();
+    let idlePromptSent = false;
+    const IDLE_THRESHOLD_MS = 60 * 1000; // 1 minute
+    const IDLE_PHRASES = [
+        "where are you 🥀",
+        "chat dead as hell",
+        "hello?? anybody still at the keyboard?",
+        "bro went afk for a whole minute 😭",
+        "crickets in here...",
+        "did you fall asleep on the spacebar?"
+    ];
     const inputHistory = [];
     let historyIndex = -1;
     let historyDraft = '';
@@ -162,6 +173,17 @@
     const chatLog = document.getElementById('chat-log');
     const userInput = document.getElementById('user-input');
     const muteBtn = document.getElementById('mute-btn');
+
+    function markUserActive() {
+        lastActivityAt = Date.now();
+        idlePromptSent = false;
+    }
+
+    ['keydown', 'pointerdown', 'mousemove', 'touchstart', 'scroll'].forEach((evtName) => {
+        window.addEventListener(evtName, markUserActive, { passive: true });
+    });
+    userInput.addEventListener('input', markUserActive);
+    userInput.addEventListener('focus', markUserActive);
 
     function detectMobileLayout() {
         const coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
@@ -258,8 +280,12 @@
         }
     }
 
-    function getRandomReplyDelayMs() {
-        return 200 + Math.floor(Math.random() * 601); // 200ms to 800ms (0.2s to 0.8s)
+    function getReplyDelayMs(inputText = '') {
+        const baseDelay = 200 + Math.floor(Math.random() * 601); // 200ms to 800ms
+        const charCount = String(inputText).trim().length;
+        const extraChars = Math.max(0, charCount - 20);
+        const extraDelay = Math.min(3200, extraChars * 28); // Scales up noticeably for long messages
+        return baseDelay + extraDelay;
     }
 
     // Web Audio API Synthesizer (no external audio files needed)
@@ -406,6 +432,7 @@
             appendMessage('sys', 'sumdebot is ready for action -- type something or /help to begin', 'sys-msg');
             userInput.disabled = false;
             userInput.focus();
+            markUserActive();
             SoundFX.ready();
         })
         .catch(() => {
@@ -419,6 +446,15 @@
         const value = typeof picked === "function" ? picked() : picked;
         return value == null ? "" : String(value);
     }
+
+    setInterval(() => {
+        if (!model || isReplying || idlePromptSent) return;
+        if (Date.now() - lastActivityAt >= IDLE_THRESHOLD_MS) {
+            idlePromptSent = true;
+            appendMessage('sumdebot', randomChoice(IDLE_PHRASES), 'bot-msg');
+            SoundFX.pattern('social');
+        }
+    }, 2000);
 
     function generateMarkov(seedWord = null) {
         if (!model || !Array.isArray(model.starts) || !model.chain || model.starts.length === 0) {
@@ -1436,7 +1472,7 @@
             appendMessage('You', text, 'user-msg');
 
             const pendingEl = appendMessage('sumdebot', '...', 'bot-msg');
-            const delayMs = getRandomReplyDelayMs();
+            const delayMs = getReplyDelayMs(text);
 
             setTimeout(() => {
                 const reply = safeGetResponse(text);
@@ -1444,6 +1480,7 @@
                 scrollLogSmooth();
                 SoundFX.reply();
                 isReplying = false;
+                lastActivityAt = Date.now();
             }, delayMs);
         } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
             SoundFX.keyClick();
