@@ -19,28 +19,6 @@
             position: relative;
             filter: brightness(1.15);
         }
-        /* Permanent CRT scanlines & subtle phosphor vignette at 50% intensity (cannot be toggled off) */
-        body::after {
-            content: "";
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 20;
-            background:
-                repeating-linear-gradient(
-                    to bottom,
-                    rgba(0, 0, 0, 0) 0px,
-                    rgba(0, 0, 0, 0) 2px,
-                    rgba(0, 0, 0, 0.17) 3px,
-                    rgba(0, 0, 0, 0.17) 4px
-                ),
-                radial-gradient(
-                    circle at center,
-                    rgba(56, 169, 255, 0.02) 55%,
-                    rgba(0, 0, 0, 0.26) 100%
-                );
-            text-shadow: 0 0 6px rgba(56, 169, 255, 0.25);
-        }
         #mute-btn {
             position: fixed;
             top: 16px;
