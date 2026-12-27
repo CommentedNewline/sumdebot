@@ -458,9 +458,18 @@
         }
     }, 2000);
 
+    const FALLBACK_REPLIES = [
+        "Interesting",
+        "I don't get it at all",
+        "Probably",
+        "Check previous comments."
+    ];
+
     function generateMarkov(seedWord = null) {
+        const fallback = () => randomChoice(FALLBACK_REPLIES);
+
         if (!model || !Array.isArray(model.starts) || !model.chain || model.starts.length === 0) {
-            return "...";
+            return fallback();
         }
 
         let currentKey = null;
@@ -485,7 +494,7 @@
         }
 
         const output = String(currentKey).split(/\s+/).filter(Boolean);
-        if (output.length < 2) return output.join(" ") || "...";
+        if (output.length < 2) return output.join(" ").trim() || fallback();
 
         const maxWords = 8 + Math.floor(Math.random() * 18); // 8 to 25 words
         const wordCounts = new Map();
@@ -509,7 +518,8 @@
             wordCounts.set(lowerNext, count + 1);
         }
 
-        return output.join(" ").trim() || "...";
+        const result = output.join(" ").trim();
+        return result && result !== "..." ? result : fallback();
     }
 
     // Question Routing Helpers
@@ -932,7 +942,7 @@
                 "I download my RAM",
                 "BasicGuy: try removing the battery, it will reset the ram though so be careful.",
                 "I hope my memory does not explode",
-                "Haha no it's actually way worse I submitted my home address and social security numbers to the archives"
+                "Haha no it's actually way worse I submitted my home address and social security numbers to the archives",
                 "did someone say ram? not him again"
             ]
         },
@@ -1998,8 +2008,7 @@
                 "Uh. Oh. Uhh",
                 "Uhhh",
                 "Hmm.",
-                "Well...",
-                ".... "
+                "Well..."
             ]
         },
         // 109. Exclamation & Hype
@@ -2187,11 +2196,11 @@
         try {
             const reply = getResponse(String(input).slice(0, 500));
             const text = String(reply ?? "").trim();
-            return text || generateMarkov();
+            return text && text !== "..." ? text : generateMarkov();
         } catch (err) {
             console.error("Bot response error:", err);
             SoundFX.alert();
-            return "...";
+            return randomChoice(FALLBACK_REPLIES);
         }
     }
 
@@ -2343,12 +2352,20 @@
             const delayMs = getReplyDelayMs(text);
 
             setTimeout(() => {
-                const reply = safeGetResponse(text);
-                pendingEl.textContent = `sumdebot> ${reply}`;
-                scrollLogSmooth();
-                SoundFX.reply();
-                isReplying = false;
-                lastActivityAt = Date.now();
+                try {
+                    const reply = safeGetResponse(text);
+                    pendingEl.textContent = `sumdebot> ${reply}`;
+                    scrollLogSmooth();
+                    SoundFX.reply();
+                } catch (err) {
+                    console.error("Reply delivery error:", err);
+                    pendingEl.textContent = `sumdebot> ${randomChoice(FALLBACK_REPLIES)}`;
+                    scrollLogSmooth();
+                    SoundFX.alert();
+                } finally {
+                    isReplying = false;
+                    lastActivityAt = Date.now();
+                }
             }, delayMs);
         } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
             SoundFX.keyClick();
