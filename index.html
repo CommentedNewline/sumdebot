@@ -163,8 +163,8 @@
         "chat dead as hell",
         "hello?? anybody still at the keyboard?",
         "bro went afk for a whole minute 😭",
-        "crickets in here...",
-        "did you fall asleep on the spacebar?"
+        "peace and quiet",
+        "dead chat"
     ];
     const inputHistory = [];
     let historyIndex = -1;
@@ -556,7 +556,7 @@
         if (/^(?:when|what\s+time)\b/i.test(text)) {
             return randomChoice([
                 "more coming soon™",
-                "Clock broke lol",
+                "timezone doxx incoming",
                 "Idk everyones from different timezones soo",
                 "Guess we wait 2 days",
                 () => generateMarkov(seed)
@@ -600,10 +600,10 @@
             sound: "greeting",
             regex: /^(?:g+n+i+g+h+t+|good\s*night|nighty\s*night|night+|bye+|goodbye|c+y+a+|see\s*(?:ya|you)(?:\s+later)?|later+|peace(?:\s*out)?|im\s+out|i'm\s+out)\b/i,
             responses: [
-                "Gnight",
-                "Good night",
+                "gn",
+                "Good night my rizzlers",
                 "Nighty night!",
-                "See ya nerds later I'm going to McDonalds",
+                "bye clowns",
                 "I need to hop off"
             ]
         },
@@ -627,10 +627,11 @@
             regex: /\b(?:good\s+)?mornin(?:g|')?\b/i,
             responses: [
                 "Goo dmorning",
-                "Good morning, I am not an LLM.",
+                "Good morning",
                 "Morning",
                 "Mornin",
-                "Good morning!!"
+                "Good morning!!",
+                "clown ahh up in here"
             ]
         },
         // 4. Good Evening
@@ -679,10 +680,11 @@
             regex: /\b(?:newbie|first\s+time|just\s+joined|never\s+(?:used|tried|heard)|noob)\b/i,
             responses: [
                 "Welcome to calculator land",
-                "I'm still a newbie despite being on Cemetech for almost a year",
+                "i'm one of the mods welcome in",
                 "They joined 1 month ago",
                 "Just realized I had not introduced myself..",
-                "Welcome to calculator land."
+                "Welcome to cemetech",
+                "better not be ram again /j"
             ]
         },
         // 8. Confusion & Not Understanding
@@ -708,7 +710,8 @@
                 "My bad",
                 "Oh lol my apologies",
                 "Oops",
-                "Whoops"
+                "Whoops",
+                "your fault lol"
             ]
         },
         // 10. Agreement & Same
@@ -759,7 +762,7 @@
                 "*hides*",
                 "*runs*",
                 "*dies*",
-                "*opens battery*",
+                "*cocks gun*",
                 "What emotion are you trying to convey"
             ]
         },
@@ -770,9 +773,9 @@
             regex: /\b(?:block(?:ed|ing)?|blocked)\b/i,
             responses: [
                 "You have now been blocked",
-                "I'm also blocking didi",
-                "That's it I'm blocking someone for no reason",
-                "I am now going to block every mod in protest",
+                "I'm also blocking you",
+                "i'm gonna time you out",
+                "shut up",
                 "Blocked"
             ]
         },
@@ -783,10 +786,10 @@
             regex: /\b(?:ban(?:ned)?|@mods|mod(?:s|erator)?|1973)\b/i,
             responses: [
                 "Bot abuse will get u banned",
-                "@Mods ban him",
-                "He got 1973'd",
+                "do you want me to kick you",
+                "kerm ban this fool",
                 "Someone has already been banned",
-                "Just ping a moderator."
+                "i'm a mod what do you need."
             ]
         },
         // 16. Spam & Scrapers
@@ -795,7 +798,7 @@
             sound: "alert",
             regex: /\b(?:spam|spammers?|bot\s*takeover|webscraper|scraper|flod)\b/i,
             responses: [
-                "ill move it to botspam so it doesn't flod",
+                "ill move it to #botspam so it doesn't flod",
                 "Gng we are not going to do the bot takeover 😭",
                 "I wouldn't really call them bots",
                 "It’s not a glitch, they are most likely webscrapers.",
@@ -808,7 +811,7 @@
             sound: "command",
             regex: /(?:!(?:k+a+r+m+a+s?|k+a+r+m+|c+a+r+m+a+|k+a+r+a+m+a+|k+m+a+r+a+|k+a+m+r+a+|k+e+r+m+a+)|karma|fghsgh|\+\+|--)/i,
             responses: [
-                "!karma TIny_Hacer",
+                "!karma TIny_Hacker",
                 "TI-Planet++",
                 "adriweb++ womp++",
                 "!karma --",
@@ -930,6 +933,7 @@
                 "BasicGuy: try removing the battery, it will reset the ram though so be careful.",
                 "I hope my memory does not explode",
                 "Haha no it's actually way worse I submitted my home address and social security numbers to the archives"
+                "did someone say ram? not him again"
             ]
         },
         // 27. OS Versions & Jailbreak / arTIfiCE
@@ -940,7 +944,7 @@
             responses: [
                 "Don't download version 5.8.3, they blocked the exploit.",
                 "Yes, you can use arTIfiCE to jailbreak your calculator.",
-                "Rule 907: Never upgrade any calc ever no matter what.",
+                "bro",
                 "Well you would need artifice if your OS is >5.5.1",
                 "Question: Do nspires on the market typically come with OS 6.3.0?"
             ]
