@@ -547,55 +547,55 @@
 
         if (/\bor\b[^?]*\?+$/i.test(text)) {
             return randomChoice([
-                "Neither",
-                "Both",
-                "Depends on the day",
-                "I don't get it at all",
                 "the first one",
                 "neither honestly",
                 "both somehow",
+                "depends on the day",
+                "Neither",
+                "Both",
+                "I don't get it at all",
                 () => generateMarkov(seed)
             ]);
         }
 
         if (/^how\s+(?:do|can|does|did|to)\b/i.test(text)) {
             return randomChoice([
-                "Have you tried reading the readme",
-                "I don't know how you can achieve that",
-                "Check previous comments",
-                "I could have a skill issue",
                 "have you tried reading the readme?",
                 "no idea, i just press buttons until it works",
                 "check previous messages",
                 "seems like a skill issue",
+                "Have you tried reading the readme",
+                "I don't know how you can achieve that",
+                "Check previous comments",
+                "I could have a skill issue",
                 () => generateMarkov(seed)
             ]);
         }
 
         if (/^(?:when|what\s+time)\b/i.test(text)) {
             return randomChoice([
-                "more coming soon™",
-                "timezone doxx incoming",
-                "Idk everyones from different timezones soo",
-                "Guess we wait 2 days",
                 "soon™",
                 "whenever the clock stops being broken",
                 "check your timezone",
                 "probably later",
+                "more coming soon™",
+                "timezone doxx incoming",
+                "Idk everyones from different timezones soo",
+                "Guess we wait 2 days",
                 () => generateMarkov(seed)
             ]);
         }
 
         if (/^(?:where|who)\b/i.test(text)) {
             return randomChoice([
-                "Who asked",
-                "I don't know",
-                "Check previous comments",
-                "Bro where have you been",
                 "no clue",
                 "check the archive",
                 "not me",
                 "ask someone who actually knows",
+                "Who asked",
+                "I don't know",
+                "Check previous comments",
+                "Bro where have you been",
                 () => generateMarkov(seed)
             ]);
         }
@@ -603,33 +603,34 @@
         if (/^(?:what|why|which)\b/i.test(text)) {
             return randomChoice([
                 () => generateMarkov(seed),
-                "I don't get it at all",
-                "My point was why",
-                "What even happened",
-                "What's a what?",
                 "good question, no answer",
                 "you ask some weird stuff",
                 "i don't get it either",
-                "maybe check the docs"
+                "maybe check the docs",
+                "I don't get it at all",
+                "My point was why",
+                "What even happened",
+                "What's a what?"
             ]);
         }
 
         return randomChoice([
-            "Answer: No, it doesn't.",
-            "Yes.",
-            "nope",
-            "Probably",
             "yes.",
             "no.",
+            "nope",
             "yup",
+            "probably",
             "of course not 😭",
             "definitely not.",
             "leave me alone troll",
+            "Answer: No, it doesn't.",
+            "Yes.",
+            "Probably",
             () => generateMarkov(seed)
         ]);
     }
 
-    // Regex Pattern Rules (120 categories + profanity rule, with dynamic actions restored)
+    // Regex Pattern Rules (120 categories + profanity rule, with call-and-response actions restored)
     const PATTERNS = [
         // Profanity / Rule 300
         {
@@ -647,14 +648,14 @@
             sound: "greeting",
             regex: /^(?:g+n+i+g+h+t+|good\s*night|nighty\s*night|night+|bye+|goodbye|c+y+a+|see\s*(?:ya|you)(?:\s+later)?|later+|peace(?:\s*out)?|im\s+out|i'm\s+out)\b/i,
             responses: [
+                "bye my rizzler",
+                "goodnight my rizzler",
+                "cya my rizzler",
                 "gn",
                 "Good night my rizzlers",
                 "Nighty night!",
                 "bye clowns",
-                "I need to hop off",
-                "bye my rizzler",
-                "goodnight my rizzler",
-                "cya my rizzler"
+                "I need to hop off"
             ]
         },
         // 2. Greetings (Hi / Hey / Hello / Sup / Yo)
@@ -663,20 +664,20 @@
             sound: "greeting",
             regex: /^(h+i+|h+e+l+o+|h+e+y+|s+u+p+|y+o+)\b/i,
             responses: [
-                "Hey what about me",
-                "Hello",
-                "Hi",
-                "Sup?",
-                "Hey.",
                 "hey",
                 "sup",
                 "oh, it's you again.",
                 "not you again",
                 "look what the cat dragged in 😭",
                 "what's up",
+                "hello",
                 "sumde here",
                 "back so soon? 😭",
-                "i was just thinking about you"
+                "i was just thinking about you",
+                "Hey what about me",
+                "Hi",
+                "Sup?",
+                "Hey."
             ]
         },
         // 3. Good Morning
@@ -685,6 +686,11 @@
             sound: "greeting",
             regex: /\b(?:good\s+)?mornin(?:g|')?\b/i,
             responses: [
+                "morning",
+                "mornin'",
+                "good morning 🙂",
+                "still half asleep",
+                "morning already??",
                 "Goo dmorning",
                 "Good morning",
                 "Morning",
@@ -712,6 +718,11 @@
             sound: "greeting",
             regex: /\b(?:thank(?:s|\s+you)?|thx|ty|appreciate)\b/i,
             responses: [
+                "no problem",
+                "you're welcome",
+                "anytime",
+                "np",
+                "glad it helped (maybe)",
                 "Thanks",
                 "Thanks, I'll keep that in mind",
                 "You are welcome.",
@@ -725,6 +736,11 @@
             sound: "greeting",
             regex: /\b(?:christmas|holidays?|new\s*year(?:'s)?|birthday|hbd|merry)\b/i,
             responses: [
+                "happy holidays!",
+                "happy birthday!",
+                "waiting for 00:00 in your timezone",
+                "merry christmas",
+                "celebrating already?",
                 "Happy New Years everyone!",
                 "Happy Holidays",
                 "Happy Christmas and Merry holidays everyone",
@@ -738,6 +754,11 @@
             sound: "greeting",
             regex: /\b(?:newbie|first\s+time|just\s+joined|never\s+(?:used|tried|heard)|noob)\b/i,
             responses: [
+                "welcome to calculator land",
+                "i'm still a newbie too",
+                "you'll get the hang of it",
+                "everyone starts somewhere",
+                "greetings newcomer",
                 "Welcome to calculator land",
                 "i'm one of the mods welcome in",
                 "They joined 1 month ago",
@@ -765,6 +786,11 @@
             sound: "social",
             regex: /\b(?:i'm\s+sorry|im\s+sorry|my\s+bad|apologies|oops|whoops)\b/i,
             responses: [
+                "all good",
+                "no worries",
+                "you're fine, don't sweat it",
+                "happens to everyone",
+                "apology accepted",
                 "I'm so sorry",
                 "My bad",
                 "Oh lol my apologies",
@@ -779,8 +805,12 @@
             sound: "social",
             regex: /^(?:same(?:\s+here)?|agreed|true|based|real|facts|i\s+agree)\b/i,
             responses: [
+                "same",
+                "agreed",
+                "realest thing said today",
+                "true that",
+                "100%",
                 "Same here",
-                "Same",
                 "Agreed.",
                 "True.",
                 "I mean yeah I agree with that"
@@ -803,8 +833,13 @@
         {
             category: "jokes_kidding_humor",
             sound: "social",
-            regex: /\b(?:joke(?:s|ing)?|kidding|lol+|lmao+|bruh+|womp)\b/i,
+            regex: /\b(?:joke(?:s|ing)?|kidding|lol+|lmao+|bruh+|womp|slop)\b/i,
             responses: [
+                "womp womp",
+                "i was kidding (mostly)",
+                "the meme reset will never come",
+                "bruh",
+                "classic joke",
                 "No I'm kidding you're fine",
                 "Lmaoo",
                 "Bruh",
@@ -818,24 +853,29 @@
             sound: "social",
             regex: /\*(?:hides?|runs?|dies?|shrugs?|crying|laughs?|opens?)\*/i,
             responses: [
-                "*hides*",
-                "*runs*",
-                "*dies*",
-                "*cocks gun*",
-                "What emotion are you trying to convey",
                 (m) => `${m[0]} right behind you`,
                 "dramatic much?",
                 "we see you hiding",
                 "*appears out of nowhere*",
-                "calm down 😭"
+                "calm down 😭",
+                "*hides*",
+                "*runs*",
+                "*dies*",
+                "*cocks gun*",
+                "What emotion are you trying to convey"
             ]
         },
         // 14. Blocking & Getting Blocked
         {
             category: "blocking_social",
             sound: "social",
-            regex: /\b(?:block(?:ed|ing)?|blocked)\b/i,
+            regex: /\b(?:block(?:ed|ing)?(?:\s+(?:him|her|them|you|everyone))?|i\s+blocked|blocked)\b/i,
             responses: [
+                "you have now been blocked (not a mod just a regular person)",
+                "blocking everyone in protest",
+                "you can't react to blocked messages either",
+                "blocked for no reason",
+                "fair enough",
                 "You have now been blocked",
                 "I'm also blocking you",
                 "i'm gonna time you out",
@@ -847,8 +887,13 @@
         {
             category: "bans_moderators",
             sound: "alert",
-            regex: /\b(?:ban(?:ned)?|@mods|mod(?:s|erator)?|1973)\b/i,
+            regex: /\b(?:ban\s+him|ban\s+them|get\s+banned|time\s+you\s+out|ban(?:ned)?|@mods|mod(?:s|erator)?|1973)\b/i,
             responses: [
+                "*gets banned for excessive caps lock*",
+                "just ping a moderator",
+                "bot abuse will get u banned",
+                "he got 1973'd",
+                "calm down with the bans",
                 "Bot abuse will get u banned",
                 "do you want me to kick you",
                 "kerm ban this fool",
@@ -862,6 +907,11 @@
             sound: "alert",
             regex: /\b(?:spam|spammers?|bot\s*takeover|webscraper|scraper|flod)\b/i,
             responses: [
+                "i wouldn't call them bots, probably webscrapers",
+                "move it to botspam so it doesn't flood",
+                "we are not doing the bot takeover 😭",
+                "looks like spam to me",
+                "ignore the spammers",
                 "ill move it to #botspam so it doesn't flod",
                 "Gng we are not going to do the bot takeover 😭",
                 "I wouldn't really call them bots",
@@ -964,6 +1014,11 @@
             sound: "social",
             regex: /\b(?:rickroll|url\s*shortener|redirect|url)\b/i,
             responses: [
+                "i recognize almost every rickroll url 🙁",
+                "yeah right it's a url shortener",
+                "don't click random links",
+                "where does that link go?",
+                "never gonna give you up",
                 "At this point I recognize almost every rickroll URL 🙁",
                 "Yeah right it's a URL shortener.",
                 "I LITERALLY just sent a rickroll in the TI-Basic channel.",
@@ -977,6 +1032,11 @@
             sound: "tech",
             regex: /\b(?:ti-?(?:8[0234]|89|9[012])|nspire|voyage\s*200|calculator|calc)\b/i,
             responses: [
+                "we all love the calculator",
+                "but does it run doom?",
+                "check datamath for that one",
+                "rule 907: never upgrade the OS",
+                "graphing or scientific?",
                 "We all love the TI-84",
                 "I just got my TI-Nspire CX II CAS so there's no excuse to not experiment with it",
                 "He's using the TI-84, duh.",
@@ -1003,9 +1063,13 @@
             sound: "tech",
             regex: /\bti-?basic\b/i,
             responses: [
+                "ti-basic is an esolang to me",
+                "at least it's there when the world collapses",
+                "don't forget closing parentheses",
+                "classic snake tutorial vibes",
+                "labels only go up to 2 chars",
                 "You made a forum for a TI-Basic game?",
                 "Too bad it is an esolang",
-                "TI-Basic is like an esolang to me",
                 "TI-Basic sucks but it is there for you when the world is collapsing",
                 "Although I don't really think TI-Basic has a switch case."
             ]
@@ -1016,11 +1080,15 @@
             sound: "tech",
             regex: /\b(?:c\+\+|c\b|println|nullptr|namespace\s+std|char\s+array)\b/i,
             responses: [
+                "do not learn c++, learn asm or c",
+                "println() slander detected",
+                "watch out for << and >>",
                 "I will learn C++ just for that",
                 "Do not learn C++",
                 "Yes, it is pure C.",
                 "Is \"using namespace std\" a bad habit <:thonk:799480726915514418>",
-                "working on a fractions program rn in c 😁"
+                "working on a fractions program rn in c 😁",
+                () => generateMarkov("code")
             ]
         },
         // 24. Assembly & eZ80 / 68k
@@ -1055,6 +1123,11 @@
             sound: "tech",
             regex: /\b(?:ram|memory|storage|archive|garbage\s*collect)\b/i,
             responses: [
+                "i download my ram",
+                "removing the battery resets ram, be careful",
+                "in today's economy??",
+                "hope your memory doesn't explode",
+                "check the archives",
                 "I'm the reason why we can't buy RAM btw",
                 "I download my RAM",
                 "BasicGuy: try removing the battery, it will reset the ram though so be careful.",
@@ -1069,6 +1142,11 @@
             sound: "tech",
             regex: /\b(?:os\s*\d|version|update|upgrade|jailbreak|artifice|5\.8\.3|5\.5\.1)\b/i,
             responses: [
+                "don't download 5.8.3, they blocked the exploit",
+                "which OS version are you running?",
+                "rule 907: never upgrade",
+                "check the compilation date",
+                "artifice v2.0?",
                 "Don't download version 5.8.3, they blocked the exploit.",
                 "Yes, you can use arTIfiCE to jailbreak your calculator.",
                 "bro",
@@ -1082,6 +1160,11 @@
             sound: "tech",
             regex: /\b(?:emulator|rom\b|dump(?:ing)?|tilp|ti-?connect|cemu|8xp)\b/i,
             responses: [
+                "try ti-connect ce or tilp2",
+                "did it work in the emulator?",
+                "dumping roms again?",
+                "check the cable connection",
+                "emulator saves time",
                 "LONG LIVE TILP",
                 "I ran it in an emulator, it suprisingly worked.",
                 "Try TI-Connect CE and if it has the same problem.",
@@ -1095,6 +1178,11 @@
             sound: "tech",
             regex: /\b(?:zip|unzip|extract|attachment|file\s*manager)\b/i,
             responses: [
+                "the contents are in the zip",
+                "use extract all in file manager",
+                "did you send the right file?",
+                "check the attachment name",
+                "unzip it first",
                 "Use the extract all feature in file manager",
                 "Unzip it",
                 "The contents are in the ZIP",
@@ -1108,6 +1196,11 @@
             sound: "alert",
             regex: /\b(?:bug|glitch|error|freez(?:e|es|ing)|crash(?:es|ed)?|forever\s*loop)\b/i,
             responses: [
+                "i still can't fix the forever loop :(",
+                "seems like a skill issue",
+                "try running it in an emulator",
+                "press the reset button",
+                "classic bug behavior",
                 "Yeah that's tough, no matter what, I still can't fix the forever loop :(",
                 "ERROR ON LINE 1: IndentationError",
                 "It’s not a glitch, they are most likely webscrapers.",
@@ -1121,6 +1214,11 @@
             sound: "tech",
             regex: /\b(?:chatgpt|llm|ai\b|grok|copilot|neuralink|voight-kampff)\b/i,
             responses: [
+                "i am definitely not an llm",
+                "don't copy and paste code from ai",
+                "it failed so confidently in all caps",
+                "ai generated??",
+                "not everything is ai",
                 "Ehm, I mean I am not an LLM.",
                 "Don't copy and paste code from AI",
                 "IT WAS TALKING IN ALL CAPS LIKE THIS AND IT FAILED SO CONFIDENTLY",
@@ -1134,8 +1232,12 @@
             sound: "default",
             regex: /\b(?:school|homework|class|teacher|gpa|exam|test|grade|stem)\b/i,
             responses: [
+                "i still have school 😭",
+                "if the homework doesn't teach anything new, it's bad",
+                "did you read the readme?",
+                "good luck with class",
+                "school wifi blocks everything",
                 "I had school today.",
-                "I still have school 😭",
                 "If the homework does not help the students, then that means that the homework is not helpful",
                 "Good for you, glad you got a good GPA! 😀",
                 "my stem teacher taught me that when I was 13 and ive used it ever since."
@@ -1145,8 +1247,13 @@
         {
             category: "keyboards_typing",
             sound: "tech",
-            regex: /\b(?:keyboard|wpm|mechanical|membrane|keybind|caps\s*lock|popped)\b/i,
+            regex: /\b(?:keyboard|wpm|mechanical|membrane|keybind|caps\s*lock|popped(?:\s+off)?)\b/i,
             responses: [
+                "my janky keyboard is awkward",
+                "the 's' key popped off again",
+                "mechanical vs membrane debate",
+                "caps lock detected",
+                "good for gaming, bad for typing",
                 "my janky keyboard is so awkward I can only push in 64-67 wpm 😭",
                 "It's the \"S\" key that popped off",
                 "My old was mechanical and the S key popped out",
@@ -1160,6 +1267,11 @@
             sound: "tech",
             regex: /\b(?:font|ubuntu|comic\s*sans|monospaced|display\s*name|username)\b/i,
             responses: [
+                "ubuntu is the best font",
+                "what font is that??",
+                "display name != username",
+                "once you change display name it relays",
+                "interesting username choice",
                 "Ubuntu is my favorite font too",
                 "I like that username.",
                 "Once you change your display name, it relays that in IRC and SAX",
@@ -1173,6 +1285,11 @@
             sound: "tech",
             regex: /\b(?:discord|irc|sax|matrix|webhook|xmpp|znc)\b/i,
             responses: [
+                "[d] indicates talking on discord",
+                "irc or sax can't see it",
+                "probably a webhook delay",
+                "bridged chat shenanigans",
+                "discord shows newest at the bottom",
                 "[D] (my tag) indicates I'm talking on discord",
                 "is this the SAX widget",
                 "Discord or SAX seems to have a delay.",
@@ -1186,6 +1303,11 @@
             sound: "alert",
             regex: /\b(?:cloudflare|wi-?fi|lag(?:ging)?|outage|down|load(?:ing)?|html)\b/i,
             responses: [
+                "cloudflare is down again",
+                "train wi-fi is always a gamble",
+                "took forever to load",
+                "lagging intensely",
+                "check your connection",
                 "Cloudflare is down",
                 "Help me how do I fix the cloudflare servers I need to access chatgpt",
                 "Free Wi-Fi on trains are either good, slow, or makes you want to die.",
@@ -1199,6 +1321,11 @@
             sound: "tech",
             regex: /\b(?:account|password|login|log\s*in|sign\s*up|register)\b/i,
             responses: [
+                "forgot your password right after signing up?",
+                "can't even make an account there",
+                "use a strong password",
+                "check if you're logged in",
+                "account issues are annoying",
                 "Did you forget your password the second you signed up",
                 "Can't even make an account in ticalc.org",
                 "lol... They probably forgot their password as soon as they registered a new account 😭",
@@ -1210,8 +1337,13 @@
         {
             category: "mod_approval_queue",
             sound: "default",
-            regex: /\b(?:approv(?:e|ed|al)|review|pending|queue)\b/i,
+            regex: /\b(?:approv(?:e|ed|al)|moderator(?:s)?|review|pending|queue)\b/i,
             responses: [
+                "still waiting for moderator approval",
+                "hope it gets approved soon",
+                "review queue takes a bit",
+                "mods are probably busy",
+                "did you submit the right version?",
                 "It still has to be approved by the moderators",
                 "Jeff calc: Being approved by the moderators probably",
                 "Hey Mods can you not approve the first version of my file I sent?",
@@ -1225,6 +1357,11 @@
             sound: "social",
             regex: /\b(?:quot(?:e|ed|ing)|edit(?:ed|ing)?\s+message|delete\s+message|how\s+dare\s+you\s+edit)\b/i,
             responses: [
+                "once someone quotes it, it's there forever 😭",
+                "editing messages causes chaos on bridges",
+                "caught in 4k",
+                "too late to delete now",
+                "nice quote",
                 "One time I said something that I wish I could delete but someone already has it quoted so it's just there forever lmao 😭",
                 "How dare you edit messages",
                 "Probably because webhooks don't send over the original replied messages",
@@ -1238,6 +1375,11 @@
             sound: "default",
             regex: /\b(?:clock|hour(?:s)?|minute(?:s)?|second(?:s)?|am\b|pm\b|tonight|timezone|utc|gmt)\b/i,
             responses: [
+                "clock broke lol",
+                "time flies when you're debugging",
+                "already that late??",
+                "give it a few minutes",
+                "what time is it for you?",
                 "Clock broke lol.",
                 "I like finding the timezones of people lol.",
                 "UTC+8 then",
@@ -1251,6 +1393,11 @@
             sound: "default",
             regex: /\b(?:big|small|medium|tiny|huge|massive|size|scale)\b/i,
             responses: [
+                "medium makes sense",
+                "a bit too big maybe",
+                "pretty small honestly",
+                "scale matters",
+                "huge if true",
                 "Middle makes sense, same with medium.",
                 "So what is M?",
                 "That’s why it’s a small cone.",
@@ -1264,6 +1411,11 @@
             sound: "social",
             regex: /\b(?:r\.?i\.?p\.?|died|dead|crying|sad|tragic)\b/i,
             responses: [
+                "yeah, that's really sad",
+                "rip",
+                "hard to see news like that",
+                "sending good vibes",
+                "rough day",
                 "Ozzy Osbourne died today 😢",
                 "Zeroko: Yep, he died.",
                 "I don't mean to be a jerk, but it's kind of ironic that his last words were debating someone on gun violence. Anyway yeah R.I.P to him.",
@@ -1277,6 +1429,11 @@
             sound: "default",
             regex: /\b(?:patent|copyright|legal|rule\s*\d+|terms|tos|sue)\b/i,
             responses: [
+                "don't say the idea or they'll patent it",
+                "check the rules first",
+                "not legal advice obviously",
+                "read the fine print",
+                "rules are rules",
                 "I don't want to tell so TLM doesn't patent it and sue me for $56M again",
                 "Now I'm going to sue him for $35,968,392",
                 "Rule 200: Be Constructive! Help your fellow programmers by offering constructive feedback and criticism.",
@@ -1290,6 +1447,11 @@
             sound: "social",
             regex: /\b(?:french|german|spanish|bilingual|language|translate|english)\b/i,
             responses: [
+                "bilingual chat moments",
+                "ich bin sumde",
+                "oui oui",
+                "language barrier unlocked",
+                "good practice either way",
                 "well it's bilingual",
                 "yeah it's french",
                 "Ich bin sumde>",
@@ -1303,6 +1465,11 @@
             sound: "tech",
             regex: /\b(?:pi\b|math|sqrt|factorial|modulo|0\.1\s*\+\s*0\.2|6\s*\*?\s*7|integer|constant|gcf|taylor)\b/i,
             responses: [
+                "0.1 + 0.2 is definitely not 0.3",
+                "just use a modulo lol",
+                "e * pi = pie",
+                "set theory is not for me",
+                "check the order of operations",
                 "Sumde's theorem states that 6*7+6+7+6+7+6-7 = 67",
                 "One of my calculators thinks 0.1+0.2 == 0.30000000004",
                 "E*PI would just be called PIE",
@@ -1316,6 +1483,11 @@
             sound: "social",
             regex: /\b(?:how\s+old|years?\s+old|my\s+age|born\s+in|turning\s+\d+|age)\b/i,
             responses: [
+                "i am 2 years old",
+                "started at age -9223372036854775808",
+                "not saying 😭",
+                "older than half the chat",
+                "age is just a number in hex",
                 "I'm 2",
                 "Kerm started at the age of -9223372036854775808 years.",
                 "Turning 3 very soon",
@@ -1329,7 +1501,11 @@
             sound: "social",
             regex: /\b(?:typo|spell(?:ing)?|autocorrect|meant\s+to\s+say|misspell(?:ing)?|voice\s+to\s+text|they're|their)\b/i,
             responses: [
+                "litterally*",
+                "you forgot to add a backslash",
+                "i couldn't even tell that was voice to text",
                 "correkt*",
+                "autocorrect strikes again",
                 "You forgot to add a backslash.",
                 "I couldn't even tell that was voice to text",
                 "They're*",
@@ -1342,6 +1518,11 @@
             sound: "default",
             regex: /\b(?:draw(?:ing)?|pixel(?:s)?|wplace|canvas|template|ms\s*paint|artwork)\b/i,
             responses: [
+                "we need to finish the calculator art",
+                "i use microsoft paint 💔",
+                "only a few thousand pixels left",
+                "check the coordinates",
+                "nice color palette",
                 "I'm going to draw a TI-84 calculator in wplace.",
                 "I use microsoft paint 💔 🖖",
                 "Anyway we are almost done the TI-Nspire CX II CAS on Wplace, a lot quicker than I thought it would be.",
@@ -1355,6 +1536,11 @@
             sound: "default",
             regex: /\b(?:minecraft|redstone|server|ghast|ender\s*dragon|diamond|herobrine)\b/i,
             responses: [
+                "rewrite it in redstone",
+                "lost my diamond axe 😢",
+                "herobrine added",
+                "is that a new display entity?",
+                "mc.cemetech.net?",
                 "Rewrite it in redstone",
                 "Good but off to a bad start for me, lost my diamond axe in the Cemetech Minecraft server 😢",
                 "« Herobrine added »",
@@ -1368,6 +1554,11 @@
             sound: "default",
             regex: /\b(?:\$\d+|\d+\s*(?:cents?|dollars?|euros?)|price|cost|million|robux|bitcoin)\b/i,
             responses: [
+                "in today's economy??",
+                "i'm suing for $35,968,392",
+                "putting 92 cents into bitcoin",
+                "that's a wild price",
+                "budget says no",
                 "In today's economy?",
                 "is putting my final 92 cents into bitcoin going to make me a millionaire",
                 "I'm at 56 robux         🚫 🏘️ 🚫",
@@ -1381,6 +1572,11 @@
             sound: "default",
             regex: /\b(?:dream(?:t|ing)?|nightmare|asleep|sleep(?:ing)?|tired|yawn|bedtime)\b/i,
             responses: [
+                "i had a dream about calculators",
+                "i don't dream",
+                "go get some sleep",
+                "so tired right now",
+                "weirdest dream ever",
                 "I don't dream",
                 "I had a dream where my family gave me every TI calc on the planet for my birthday",
                 "Had a nightmare where I was attacked by bees and I fainted into the pool and drowned",
@@ -1394,6 +1590,11 @@
             sound: "social",
             regex: /\b(?:disappeared|where\s+have\s+you\s+been|haven't\s+seen|gone|vanished)\b/i,
             responses: [
+                "i was in the walls",
+                "back from the void",
+                "just lurking",
+                "took a break",
+                "still here",
                 "You disappeared in November",
                 "Bro where have you been",
                 "482 messages since I was gone",
@@ -1407,6 +1608,11 @@
             sound: "tech",
             regex: /\b(?:ads?|adblock|popups?|tracker|revenue)\b/i,
             responses: [
+                "ads on a chromebook are rough",
+                "my instinct is to click away",
+                "once in a while is whatever",
+                "page loads way slower with ads",
+                "use an adblocker maybe",
                 "I'm fine with ads on my computer, but ads are extremly insufferable on my chromebook.",
                 "If I see one of those ads my first instinct is to go away from them.",
                 "There's some ads here and there",
@@ -1420,6 +1626,11 @@
             sound: "default",
             regex: /\b(?:wikipedia|article|wiki|source|internet\s*archive)\b/i,
             responses: [
+                "if only people knew how to use the internet archive",
+                "the smell of grass article is longer than grass",
+                "anyone can edit wikipedia",
+                "check the citations",
+                "good old archive.org",
                 "If only people knew how to use internet archive",
                 "TIL that the wikipedia article for grass is shorter than the wikipedia article of the smell of grass.",
                 "Wikipedia won't give me the persona of my AI girlfriend",
@@ -1433,6 +1644,11 @@
             sound: "default",
             regex: /\b(?:politics|government|election|republic|fascis(?:m|t)|democrat|republican|law|dictatorship)\b/i,
             responses: [
+                "oops, politics again",
+                "every system has its flaws",
+                "that's a whole debate",
+                "let's not start a political thread",
+                "interesting take",
                 "Oh wow, politics again :/",
                 "(oops sorry for bringing up politics)",
                 "Nobody has the perfect political system 😢",
@@ -1446,6 +1662,11 @@
             sound: "default",
             regex: /\b(?:autis(?:m|tic)|vaccines?|diagnos(?:ed|is)|allerg(?:y|ies)|aspergers)\b/i,
             responses: [
+                "people joke about that way too much",
+                "ah, interesting",
+                "hope you're doing okay",
+                "medical stuff gets complicated fast",
+                "fair enough",
                 "Anyway just recently got diagnosed with aspergers <:uhm:753005827933077674>",
                 "I also have autism, and I got diagnosed with it quite recently.",
                 "Guys, I think I can make the conclusion that vaccines cause autism.",
@@ -1457,8 +1678,13 @@
         {
             category: "parks_roller_coasters",
             sound: "default",
-            regex: /\b(?:roller\s*coaster|coaster|line|park|wonderland|dehydrated)\b/i,
+            regex: /\b(?:roller\s*coaster|coaster|line|park|wonderland|dehydrated|sport)\b/i,
             responses: [
+                "the worst part is waiting in line for hours",
+                "drink water in line 😭",
+                "leaving the line means going to the back",
+                "sounds like a wild ride",
+                "hope you didn't hit your head",
                 "Can we agree that the worst part of a roller coaster is the long lines?",
                 "About a month ago I went to Canada's Wonderland and I rode the thunder ride in the rain",
                 "So I never got to experience the roller coaster. I guess it is my fault though because I didn't drink water",
@@ -1472,6 +1698,11 @@
             sound: "tech",
             regex: /\b(?:audio|sound|speaker(?:s)?|headphone(?:s)?|volume|music)\b/i,
             responses: [
+                "there was no audio for me",
+                "headphone jack for music",
+                "turn the volume down",
+                "speakers added?",
+                "sounds good",
                 "There was no audio 😄",
                 "Headphone jack for listening to music",
                 "Not if you install speakers or headphones.",
@@ -1485,6 +1716,11 @@
             sound: "default",
             regex: /\b(?:eat(?:ing)?|hungry|food|waffles?|fondue|cauliflower|milk|oreos?|peanut\s*butter|fries|gum|crisps)\b/i,
             responses: [
+                "plain waffles without syrup 😋",
+                "cauliflower sticks are rough",
+                "peanut butter jar = jar full of peanut butter",
+                "oreos are solid",
+                "my milk has chunks in it",
                 "I'm eating plain waffles without the syrup 😋",
                 "I'm having fondue with my family for Christmas.",
                 "I'm eating cauliflower sticks and they are DISGUSTING",
@@ -1498,6 +1734,11 @@
             sound: "default",
             regex: /\b(?:canada|ontario|kelowna|celsius|fahrenheit|snow|weather|climate)\b/i,
             responses: [
+                "canada has a continental climate",
+                "i like finding people's timezones",
+                "why is there snow on the banner",
+                "4 degrees celsius outside??",
+                "which timezone are you in?",
                 "Again, Canada has a continental climate. Very hot summers, and very cold winters.",
                 "Kelowna in British Columbia in Canada.",
                 "Go outside when it's 4 degrees Celsius",
@@ -1511,6 +1752,11 @@
             sound: "question",
             regex: /\b(?:help(?:\s+me)?|stuck|how\s+(?:do|can)\s+i|any\s+idea|fix\s+this)\b/i,
             responses: [
+                "have you tried reading the readme?",
+                "check previous comments",
+                "try every button (kidding)",
+                "what error are you getting?",
+                "maybe check the docs",
                 "Have you tried reading the readme",
                 "Anyone know how to fix this?",
                 "Check previous comments.",
@@ -1992,10 +2238,6 @@
             sound: "question",
             regex: /\bwhy\b/i,
             responses: [
-                "My point was why",
-                "Why congratulate someone for that",
-                "Why is everybody here?",
-                "Why is 138 so important",
                 "because",
                 "why not",
                 "nothing's stopping me",
@@ -2004,6 +2246,10 @@
                 "why do you ask?",
                 "who's stopping me 😭",
                 "shut it or i'll time you out",
+                "My point was why",
+                "Why congratulate someone for that",
+                "Why is everybody here?",
+                "Why is 138 so important",
                 () => generateMarkov("why"),
                 () => generateMarkov("because")
             ]
@@ -2014,15 +2260,15 @@
             sound: "question",
             regex: /\b(?:what|who|where)(?:'s|\s+(?:is|are))\s+([a-zA-Z0-9_]+)/i,
             responses: [
+                (m) => `why are you asking me about ${m[1]}?`,
+                (m) => `${m[1]}? no clue`,
+                (m) => `ask someone else about ${m[1]}`,
+                (m) => `i barely know what ${m[1]} is`,
                 (m) => generateMarkov(m[1]),
                 (m) => `What is "${m[1]}"?`,
                 (m) => `I don't know what ${m[1]} is`,
                 (m) => `Where is ${m[1]}?`,
-                (m) => `Who asked about ${m[1]}?`,
-                (m) => `why are you asking me about ${m[1]}?`,
-                (m) => `${m[1]}? no clue`,
-                (m) => `ask someone else about ${m[1]}`,
-                (m) => `i barely know what ${m[1]} is`
+                (m) => `Who asked about ${m[1]}?`
             ]
         },
         // 100. "You are / You're / Ur" Statements
@@ -2031,15 +2277,16 @@
             sound: "social",
             regex: /\b(?:you are|you're|ur)\s+([^.!?]+)/i,
             responses: [
+                (m) => `i'm not ${m[1].trim()}, you are`,
+                (m) => `no, YOU are ${m[1].trim()}!`,
+                (m) => `bold of you to say i'm ${m[1].trim()}`,
+                (m) => `nah, ${m[1].trim()} is a stretch`,
+                (m) => `who told you i'm ${m[1].trim()}?`,
                 "You're a senior??",
                 (m) => `I'm not ${m[1].trim()}`,
                 "No I'm kidding you're fine",
                 "You ick me",
-                "That is like the opposite bro",
-                (m) => `no, YOU are ${m[1].trim()}!`,
-                (m) => `bold of you to say i'm ${m[1].trim()}`,
-                (m) => `nah, ${m[1].trim()} is a stretch`,
-                (m) => `who told you i'm ${m[1].trim()}?`
+                "That is like the opposite bro"
             ]
         },
         // 101. "I am / I'm / Im" Statements
