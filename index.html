@@ -467,29 +467,49 @@
         "Check previous comments."
     ];
 
-    function generateMarkov(seedWord = null) {
-        const fallback = () => randomChoice(FALLBACK_REPLIES);
+    function pickBiasedSeedKey(seedWord) {
+        const lowerSeed = String(seedWord).toLowerCase().trim();
+        if (!lowerSeed) return null;
+
+        const exactWordMatches = seedIndex.get(lowerSeed) || [];
+        const startSubstringMatches = Array.isArray(model.starts)
+            ? model.starts.filter(s => String(s).toLowerCase().includes(lowerSeed))
+            : [];
+        const chainSubstringMatches = chainKeys.filter(k => k.toLowerCase().includes(lowerSeed));
+
+        const preferredPool = exactWordMatches.length > 0
+            ? [...exactWordMatches, ...exactWordMatches, ...startSubstringMatches, ...chainSubstringMatches]
+            : [...startSubstringMatches, ...startSubstringMatches, ...chainSubstringMatches];
+
+        if (preferredPool.length > 0 && Math.random() < 0.85) {
+            const prefixMatches = preferredPool.filter(k => String(k).toLowerCase().startsWith(lowerSeed + " "));
+            return randomChoice(prefixMatches.length > 0 && Math.random() < 0.65 ? prefixMatches : preferredPool);
+        }
+
+        return null;
+    }
+
+    function pickBiasedNextWord(nextOptions, lowerSeed) {
+        if (!Array.isArray(nextOptions) || nextOptions.length === 0) return null;
+        if (!lowerSeed) return randomChoice(nextOptions);
+
+        const matching = nextOptions.filter(opt => opt && String(opt).toLowerCase().includes(lowerSeed));
+        if (matching.length > 0 && Math.random() < 0.55) {
+            return randomChoice(matching);
+        }
+
+        return randomChoice(nextOptions);
+    }
+
+    function generateMarkov(seedWord = null, { allowFallback = true } = {}) {
+        const fallback = () => (allowFallback ? randomChoice(FALLBACK_REPLIES) : null);
 
         if (!model || !Array.isArray(model.starts) || !model.chain || model.starts.length === 0) {
             return fallback();
         }
 
-        let currentKey = null;
-
-        if (seedWord) {
-            const lowerSeed = String(seedWord).toLowerCase().trim();
-            const exactWordMatches = seedIndex.get(lowerSeed);
-
-            if (exactWordMatches && exactWordMatches.length > 0) {
-                const prefixMatches = exactWordMatches.filter(k => k.toLowerCase().startsWith(lowerSeed + " "));
-                currentKey = randomChoice(prefixMatches.length > 0 ? prefixMatches : exactWordMatches);
-            } else if (chainKeys.length > 0) {
-                const partialMatches = chainKeys.filter(k => k.toLowerCase().includes(lowerSeed));
-                if (partialMatches.length > 0) {
-                    currentKey = randomChoice(partialMatches);
-                }
-            }
-        }
+        const lowerSeed = seedWord ? String(seedWord).toLowerCase().trim() : null;
+        let currentKey = lowerSeed ? pickBiasedSeedKey(lowerSeed) : null;
 
         if (!currentKey) {
             currentKey = randomChoice(model.starts);
@@ -509,7 +529,7 @@
             const nextOptions = model.chain[key];
             if (!Array.isArray(nextOptions) || nextOptions.length === 0) break;
 
-            const nextWord = randomChoice(nextOptions);
+            const nextWord = pickBiasedNextWord(nextOptions, lowerSeed);
             if (!nextWord || nextWord === "null") break;
 
             const lowerNext = nextWord.toLowerCase();
@@ -2550,9 +2570,7 @@
         }
     ];
 
-    function getResponse(input) {
-        const cleaned = input.trim();
-
+    function matchPatternResponse(cleaned) {
         for (let rule of PATTERNS) {
             const match = cleaned.match(rule.regex);
             if (match) {
@@ -2564,11 +2582,40 @@
                 return typeof picked === 'function' ? picked(match, cleaned) : picked;
             }
         }
+        return null;
+    }
 
+    function generateOtherResponse(cleaned) {
         const words = (cleaned.match(/\b\w+\b/g) || []).filter(w => w.length > 3);
-        if (words.length > 0 && Math.random() < 0.6) {
-            return generateMarkov(randomChoice(words));
+        const seed = words.length > 0 && Math.random() < 0.6 ? randomChoice(words) : null;
+        const markovText = generateMarkov(seed, { allowFallback: false });
+        if (markovText) {
+            SoundFX.pattern(seed ? 'tech' : 'default');
+            return markovText;
         }
+        return null;
+    }
+
+    function getResponse(input) {
+        const cleaned = input.trim();
+        const callAndResponseFirst = Math.random() < 0.5;
+
+        if (callAndResponseFirst) {
+            const patternReply = matchPatternResponse(cleaned);
+            if (patternReply) return patternReply;
+
+            const words = (cleaned.match(/\b\w+\b/g) || []).filter(w => w.length > 3);
+            if (words.length > 0 && Math.random() < 0.6) {
+                return generateMarkov(randomChoice(words));
+            }
+            return generateMarkov();
+        }
+
+        const otherReply = generateOtherResponse(cleaned);
+        if (otherReply) return otherReply;
+
+        const patternReply = matchPatternResponse(cleaned);
+        if (patternReply) return patternReply;
 
         return generateMarkov();
     }
