@@ -148,28 +148,49 @@
         });
     }
 
-    function spawnEnterSparkles(anchorEl = userInput) {
+    function measureTextWidth(text, anchorEl = userInput) {
+        const computed = window.getComputedStyle(anchorEl);
+        const measurer = document.createElement('span');
+        measurer.style.position = 'fixed';
+        measurer.style.visibility = 'hidden';
+        measurer.style.pointerEvents = 'none';
+        measurer.style.whiteSpace = 'pre';
+        measurer.style.fontFamily = computed.fontFamily;
+        measurer.style.fontSize = computed.fontSize;
+        measurer.style.fontWeight = computed.fontWeight;
+        measurer.style.letterSpacing = computed.letterSpacing;
+        measurer.textContent = text;
+
+        document.body.appendChild(measurer);
+        const width = measurer.getBoundingClientRect().width;
+        measurer.remove();
+        return width;
+    }
+
+    function spawnEnterSparkles(text, color, anchorEl = userInput) {
         const rect = anchorEl.getBoundingClientRect();
-        const originX = rect.left + Math.min(rect.width * 0.35, 140);
+        const textWidth = Math.min(measureTextWidth(text, anchorEl), Math.max(12, rect.width));
+        const startX = rect.left;
         const originY = rect.top + rect.height / 2;
         const glyphs = ['✦', '✧', '✨', '*'];
-        const colors = ['#38a9ff', '#8fd3ff', '#ffffff', '#7ce8ff'];
-        const count = 12;
+        const count = Math.max(6, Math.min(24, Math.round(textWidth / 14) + 4));
 
         for (let i = 0; i < count; i++) {
+            const ratio = count === 1 ? 0.5 : i / (count - 1);
+            const jitterX = (Math.random() - 0.5) * 10;
+            const spawnX = startX + ratio * textWidth + jitterX;
+
             const el = document.createElement('span');
             el.className = 'sparkle-particle';
             el.textContent = glyphs[i % glyphs.length];
-            el.style.left = `${originX}px`;
+            el.style.left = `${spawnX}px`;
             el.style.top = `${originY}px`;
-            el.style.color = colors[i % colors.length];
+            el.style.color = color;
 
-            const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-            const distance = 28 + Math.random() * 54;
-            const dx = `${Math.cos(angle) * distance}px`;
-            const dy = `${Math.sin(angle) * distance - 12}px`;
-            const rot = `${(Math.random() - 0.5) * 220}deg`;
-            const dur = `${480 + Math.floor(Math.random() * 280)}ms`;
+            const dx = `${(Math.random() - 0.5) * 28}px`;
+            const dy = `${-18 - Math.random() * 34}px`;
+            const rot = `${(Math.random() - 0.5) * 200}deg`;
+            const dur = `${480 + Math.floor(Math.random() * 260)}ms`;
 
             el.style.setProperty('--dx', dx);
             el.style.setProperty('--dy', dy);
@@ -1333,14 +1354,16 @@
         if (e.key === 'Enter' && userInput.value.trim() !== '') {
             if (isReplying) return;
 
-            spawnEnterSparkles(userInput);
-
             const text = userInput.value;
+            const isSlashCommand = text.trim().startsWith('/');
+            const sparkleColor = isSlashCommand ? '#cccccc' : '#38a9ff';
+            spawnEnterSparkles(text, sparkleColor, userInput);
+
             userInput.value = '';
             historyIndex = -1;
             historyDraft = '';
 
-            if (text.trim().startsWith('/')) {
+            if (isSlashCommand) {
                 SoundFX.pattern('command');
                 handleCommand(text);
                 return;
