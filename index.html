@@ -164,7 +164,9 @@
         "hello?? anybody still at the keyboard?",
         "bro went afk for a whole minute 😭",
         "peace and quiet",
-        "dead chat"
+        "dead chat",
+        "crickets in here...",
+        "did you fall asleep on the spacebar?"
     ];
     const inputHistory = [];
     let historyIndex = -1;
@@ -549,6 +551,9 @@
                 "Both",
                 "Depends on the day",
                 "I don't get it at all",
+                "the first one",
+                "neither honestly",
+                "both somehow",
                 () => generateMarkov(seed)
             ]);
         }
@@ -559,6 +564,10 @@
                 "I don't know how you can achieve that",
                 "Check previous comments",
                 "I could have a skill issue",
+                "have you tried reading the readme?",
+                "no idea, i just press buttons until it works",
+                "check previous messages",
+                "seems like a skill issue",
                 () => generateMarkov(seed)
             ]);
         }
@@ -569,6 +578,10 @@
                 "timezone doxx incoming",
                 "Idk everyones from different timezones soo",
                 "Guess we wait 2 days",
+                "soon™",
+                "whenever the clock stops being broken",
+                "check your timezone",
+                "probably later",
                 () => generateMarkov(seed)
             ]);
         }
@@ -579,6 +592,10 @@
                 "I don't know",
                 "Check previous comments",
                 "Bro where have you been",
+                "no clue",
+                "check the archive",
+                "not me",
+                "ask someone who actually knows",
                 () => generateMarkov(seed)
             ]);
         }
@@ -589,7 +606,11 @@
                 "I don't get it at all",
                 "My point was why",
                 "What even happened",
-                "What's a what?"
+                "What's a what?",
+                "good question, no answer",
+                "you ask some weird stuff",
+                "i don't get it either",
+                "maybe check the docs"
             ]);
         }
 
@@ -598,12 +619,28 @@
             "Yes.",
             "nope",
             "Probably",
+            "yes.",
+            "no.",
+            "yup",
+            "of course not 😭",
+            "definitely not.",
+            "leave me alone troll",
             () => generateMarkov(seed)
         ]);
     }
 
-    // Regex Pattern Rules (120 categories, 5 responses each from corpus.txt)
+    // Regex Pattern Rules (120 categories + profanity rule, with dynamic actions restored)
     const PATTERNS = [
+        // Profanity / Rule 300
+        {
+            category: "profanity_rule_300",
+            sound: "alert",
+            regex: /\b(?:f+u+c+k+|s+h+i+t+|b+i+t+c+h+|d+a+m+n+|b+a+s+t+a+r+d+|c+r+a+p+|p+i+s+s+|a+s+s+h+o+l+e+|d+u+m+b+a+s+s+)\b/i,
+            responses: [
+                "rule 300 ❤️",
+                "rule 300 🥀"
+            ]
+        },
         // 1. Goodnight & Goodbye
         {
             category: "goodnight_goodbye",
@@ -614,7 +651,10 @@
                 "Good night my rizzlers",
                 "Nighty night!",
                 "bye clowns",
-                "I need to hop off"
+                "I need to hop off",
+                "bye my rizzler",
+                "goodnight my rizzler",
+                "cya my rizzler"
             ]
         },
         // 2. Greetings (Hi / Hey / Hello / Sup / Yo)
@@ -627,7 +667,16 @@
                 "Hello",
                 "Hi",
                 "Sup?",
-                "Hey."
+                "Hey.",
+                "hey",
+                "sup",
+                "oh, it's you again.",
+                "not you again",
+                "look what the cat dragged in 😭",
+                "what's up",
+                "sumde here",
+                "back so soon? 😭",
+                "i was just thinking about you"
             ]
         },
         // 3. Good Morning
@@ -773,7 +822,12 @@
                 "*runs*",
                 "*dies*",
                 "*cocks gun*",
-                "What emotion are you trying to convey"
+                "What emotion are you trying to convey",
+                (m) => `${m[0]} right behind you`,
+                "dramatic much?",
+                "we see you hiding",
+                "*appears out of nowhere*",
+                "calm down 😭"
             ]
         },
         // 14. Blocking & Getting Blocked
@@ -819,26 +873,89 @@
         {
             category: "karma_commands",
             sound: "command",
-            regex: /(?:!(?:k+a+r+m+a+s?|k+a+r+m+|c+a+r+m+a+|k+a+r+a+m+a+|k+m+a+r+a+|k+a+m+r+a+|k+e+r+m+a+)|karma|fghsgh|\+\+|--)/i,
+            regex: /(?:!(?:k+a+r+m+a+s?|k+a+r+m+|c+a+r+m+a+|k+a+r+a+m+a+|k+m+a+r+a+|k+a+m+r+a+|k+e+r+m+a+)(?:\s+(.+))?|\b([a-zA-Z0-9_]+)(\+\+|--)\b|karma|fghsgh)/i,
             responses: [
-                "!karma TIny_Hacker",
-                "TI-Planet++",
-                "adriweb++ womp++",
-                "!karma --",
-                "What did C do to recieve karma?"
+                (m) => {
+                    if (m[1]) {
+                        const target = m[1].trim();
+                        return randomChoice([
+                            `${target}++`,
+                            `giving ${target} some karma`,
+                            `${target} karma updated`,
+                            `+1 karma to ${target}`,
+                            `${target} earned it (maybe)`
+                        ]);
+                    }
+                    if (m[2] && m[3]) {
+                        return m[3] === "++"
+                            ? randomChoice([
+                                `${m[2]}++`,
+                                `${m[2]} is up big`,
+                                `more ${m[2]} energy`,
+                                `${m[2]} incremented`,
+                                `nice, ${m[2]}++`
+                            ])
+                            : randomChoice([
+                                `${m[2]}--`,
+                                `oof, ${m[2]} took a hit`,
+                                `${m[2]} decremented`,
+                                `down bad for ${m[2]}`,
+                                `rip ${m[2]} karma`
+                            ]);
+                    }
+                    if (/^!k+a+r+m+a+s?|^!k+a+r+m+|^!c+a+r+m+a+|^!k+a+r+a+m+a+|^!k+m+a+r+a+|^!k+a+m+r+a+|^!k+e+r+m+a+/i.test(m[0])) {
+                        return randomChoice([
+                            "you didn't even give a target 😭",
+                            "!karma who??",
+                            "missing target argument",
+                            "try `!karma <name>`",
+                            "who gets the karma?"
+                        ]);
+                    }
+                    return randomChoice([
+                        "!karma TIny_Hacker",
+                        "TI-Planet++",
+                        "adriweb++ womp++",
+                        "!karma --",
+                        "What did C do to recieve karma?"
+                    ]);
+                }
             ]
         },
         // 18. !links & Link Requests
         {
             category: "links_command",
             sound: "command",
-            regex: /\b(?:!links?|link\s+me|what's\s+your\s+link)\b/i,
+            regex: /\b(?:!links?(?:\s+(.+))?|link\s+me|what's\s+your\s+link)\b/i,
             responses: [
-                "!links TIny",
-                "!links calc84maniac",
-                "Can someone link me to 's",
-                "show me links to calc84",
-                "What's your link?"
+                (m) => {
+                    if (m[1]) {
+                        const target = m[1].trim();
+                        return randomChoice([
+                            `links for ${target}: none found`,
+                            `here are your links for ${target} (totally real)`,
+                            `searching archive for ${target}...`,
+                            `no links for ${target} right now`,
+                            `check cemetech for ${target}`
+                        ]);
+                    }
+                    if (/^!links?/i.test(m[0])) {
+                        return randomChoice([
+                            "link to what??",
+                            "you forgot to say what to link",
+                            "need a target after !links",
+                            "which page do you want?",
+                            "empty !links command"
+                        ]);
+                    }
+                    return randomChoice([
+                        "!links TIny",
+                        "!links calc84maniac",
+                        "Can someone link me to 's",
+                        "show me links to calc84",
+                        "What's your link?"
+                    ]);
+                }
             ]
         },
         // 19. Rickrolls & URL Shorteners
@@ -1879,7 +1996,16 @@
                 "Why congratulate someone for that",
                 "Why is everybody here?",
                 "Why is 138 so important",
-                () => generateMarkov("why")
+                "because",
+                "why not",
+                "nothing's stopping me",
+                "after all why shouldn't i do it",
+                "i felt like it",
+                "why do you ask?",
+                "who's stopping me 😭",
+                "shut it or i'll time you out",
+                () => generateMarkov("why"),
+                () => generateMarkov("because")
             ]
         },
         // 99. "What / Who / Where" Entity Lookups
@@ -1892,7 +2018,11 @@
                 (m) => `What is "${m[1]}"?`,
                 (m) => `I don't know what ${m[1]} is`,
                 (m) => `Where is ${m[1]}?`,
-                (m) => `Who asked about ${m[1]}?`
+                (m) => `Who asked about ${m[1]}?`,
+                (m) => `why are you asking me about ${m[1]}?`,
+                (m) => `${m[1]}? no clue`,
+                (m) => `ask someone else about ${m[1]}`,
+                (m) => `i barely know what ${m[1]} is`
             ]
         },
         // 100. "You are / You're / Ur" Statements
@@ -1901,11 +2031,15 @@
             sound: "social",
             regex: /\b(?:you are|you're|ur)\s+([^.!?]+)/i,
             responses: [
-                (m) => `You're a senior??`,
+                "You're a senior??",
                 (m) => `I'm not ${m[1].trim()}`,
-                (m) => `No I'm kidding you're fine`,
-                (m) => `You ick me`,
-                (m) => `That is like the opposite bro`
+                "No I'm kidding you're fine",
+                "You ick me",
+                "That is like the opposite bro",
+                (m) => `no, YOU are ${m[1].trim()}!`,
+                (m) => `bold of you to say i'm ${m[1].trim()}`,
+                (m) => `nah, ${m[1].trim()} is a stretch`,
+                (m) => `who told you i'm ${m[1].trim()}?`
             ]
         },
         // 101. "I am / I'm / Im" Statements
@@ -1914,11 +2048,11 @@
             sound: "social",
             regex: /^(?:i\s+am|i'm|im)\s+([^.!?]+)/i,
             responses: [
-                (m) => `Ehm, I mean I am not an LLM.`,
-                (m) => `I'm 2`,
-                (m) => `I'm staying up late`,
-                (m) => `I'm not minimodding 😢`,
-                (m) => `Good for you`
+                "Ehm, I mean I am not an LLM.",
+                "I'm 2",
+                "I'm staying up late",
+                "I'm not minimodding 😢",
+                "Good for you"
             ]
         },
         // 102. "I think / I feel / I guess" Statements
