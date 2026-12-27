@@ -17,6 +17,7 @@
             height: 100dvh;
             box-sizing: border-box;
             position: relative;
+            filter: brightness(1.15);
         }
         /* Permanent CRT scanlines & subtle phosphor vignette at 50% intensity (cannot be toggled off) */
         body::after {
@@ -412,8 +413,16 @@
         ]);
     }
 
-    // Regex Pattern Rules (60 total, >= 5 options per pattern)
+    // Regex Pattern Rules
     const PATTERNS = [
+        {
+            sound: 'alert',
+            regex: /\b(?:f+u+c+k+|s+h+i+t+|b+i+t+c+h+|d+a+m+n+|b+a+s+t+a+r+d+|c+r+a+p+|p+i+s+s+|a+s+s+h+o+l+e+|d+u+m+b+a+s+s+)\b/i,
+            action: () => randomChoice([
+                "rule 300 ❤️",
+                "rule 300 🥀"
+            ])
+        },
         {
             sound: 'greeting',
             regex: /^(h+i+|h+e+l+o+|h+e+y+|s+u+p+|y+o+)\b/i,
